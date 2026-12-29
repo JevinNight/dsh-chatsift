@@ -165,25 +165,160 @@ test('预览锁定范围，新增、规则变化和模型切换必须重新确�
   assert.equal((await call('preview', scope)).pending, 3);
 });
 
-test('多批任务后段返回越界来源，不污染前段结果，未完成部分可以继续', async t => {
-  let batch = 0;
+test('来源越界时保留已通过的记录，不能伪造发布人，后续批次可继续', async t => {
+  let recover = false;
   const { call, scope, start, finish, add, a, b, topic } = await setup(t, ({ messages }) => {
-    batch++;
-    return { records: [posting(messages.find(m => !m.context).id), ...(batch === 2 ? [posting(9999)] : [])] };
+    if (messages[0].body === '其他分组') return { records: [posting(messages[0].id)] };
+    return { records: [posting(1), ...(recover ? [] : [posting(9999)])] };
   });
-  add(
-    a,
-    Array.from({ length: 27 }, (_, i) => `活动${i}`),
-  );
-  add(b, ['其他分组']);
+  add(a, ['活动一', '活动二']);
+  add(b, ['其他分组'], '第二包');
+  await start({ ...scope, groups: [a, b] });
+  const job = await finish();
+  assert.deepEqual([job.state, job.done, job.found, job.retries], ['partial', 1, 2, 3]);
+  assert.match(job.error, /原文编号/);
+  assert.equal((await call('preview', scope)).pending, 2);
+  assert.deepEqual((await call('information', { topic })).items.map(item => item.publisher).sort(), [1, 3]);
+  recover = true;
+  await start();
+  assert.equal((await finish()).done, 2);
+  assert.equal((await call('information', { topic })).total, 2);
+});
+
+test('安全兼容数字、布尔值、列表与具名字段，不按对象顺序猜测字段', async t => {
+  const { call, start, finish, add, a, topic } = await setup(t, () => ({
+    records: [
+      { ...posting('1'), values: { 地点: ['东门', '西门'], 活动: 0 } },
+      { ...posting(2), values: [true, null] },
+    ],
+  }));
+  add(a, ['行程一', '行程二']);
   await start();
   const job = await finish();
-  assert.deepEqual([job.state, job.done, job.found], ['failed', 24, 1]);
-  assert.equal((await call('preview', scope)).pending, 3);
-  assert.equal((await call('information', { topic })).total, 1);
+  assert.deepEqual([job.state, job.retries, job.found], ['complete', 0, 2]);
+  const { items } = await call('information', { topic });
+  assert.deepEqual(
+    items.sort((a, b) => a.publisher - b.publisher).map(item => item.fields.map(f => f.value)),
+    [
+      ['0', '东门、西门'],
+      ['是', null],
+    ],
+  );
+});
+
+test('混合结果只重试有问题的原文，失败信息单独保留待处理状态', async t => {
+  let recover = false;
+  const { call, calls, start, finish, add, a, topic, scope } = await setup(t, ({ messages }) => ({
+    records: messages
+      .filter(m => !m.context)
+      .map(m =>
+        m.id === 2 && !recover ? { ...posting(2), values: [[{ private: '不可显示' }], null] } : posting(m.id),
+      ),
+  }));
+  add(a, ['第一项', '第二项', '第三项']);
   await start();
-  assert.equal((await finish()).done, 3);
-  assert.equal((await call('information', { topic })).total, 2);
+  const job = await finish();
+  assert.deepEqual([job.state, job.done, job.found, job.retries], ['partial', 2, 2, 1]);
+  assert.match(job.error, /字段值格式/);
+  assert.doesNotMatch(job.error, /不可显示/);
+  assert.deepEqual(
+    calls[1].messages.filter(m => !m.context).map(m => m.id),
+    [2],
+  );
+  assert.equal((await call('preview', scope)).pending, 1);
+  recover = true;
+  await start();
+  assert.equal((await finish()).done, 1);
+  assert.equal((await call('information', { topic })).total, 3);
+});
+
+test('同一消息多项结果，重试为空或仅重复旧结果不能掩盖遗漏，补全后不重复入库', async t => {
+  for (const mode of ['empty', 'repeat', 'recover']) {
+    let first = true;
+    const { start, finish, call, add, a, topic, scope } = await setup(t, () => {
+      const records = [posting(1), { ...posting(1), title: '读书会', summary: first ? '' : '带一本书' }];
+      if (!first && mode !== 'recover') return { records: records.slice(0, mode === 'empty' ? 0 : 1) };
+      first = false;
+      return { records };
+    });
+    add(a, ['骑行和读书会']);
+    await start();
+    const job = await finish();
+    const ok = mode === 'recover';
+    assert.deepEqual(
+      [job.state, job.done, job.found, job.retries],
+      [ok ? 'complete' : 'partial', Number(ok), ok ? 2 : 1, 1],
+    );
+    assert.equal((await call('preview', scope)).pending, Number(!ok));
+    assert.equal((await call('information', { topic })).total, job.found);
+  }
+});
+
+test('损坏的 JSON 只拆分一次，已批准网页仅访问一次，两半结果均可追溯', async t => {
+  let visits = 0;
+  const { call, calls, scope, finish, add, a, topic } = await setup(
+    t,
+    ({ messages }) => {
+      const selected = messages.filter(m => !m.context);
+      return selected.length > 2 ? '{"records":[' : { records: selected.map(m => posting(m.id)) };
+    },
+    async () => {
+      visits++;
+      return '周末骑行';
+    },
+  );
+  add(a, ['https://example.org/event', '二', '三', '四']);
+  const { signature, token } = await call('preview', scope);
+  await call('start', { ...scope, signature, approval: { token, ids: [1] } });
+  const job = await finish();
+  assert.deepEqual([job.state, job.done, job.found, job.retries, visits], ['complete', 4, 4, 3, 1]);
+  assert.deepEqual(
+    calls.map(c => c.messages.filter(m => !m.context).length),
+    [4, 4, 2, 2],
+  );
+  const item = (await call('information', { topic })).items.find(i => i.publisher === 1);
+  assert.equal((await call('sources', { info: item.id })).items[0].pages[0].excerpt, '周末骑行');
+});
+
+test('格式持续异常受任务总预算限制，连接故障不重试', async t => {
+  const broken = await setup(t, () => '坏格式');
+  broken.add(
+    broken.a,
+    Array.from({ length: 120 }, (_, i) => `消息${i}`),
+  );
+  await broken.start();
+  const job = await broken.finish();
+  assert.deepEqual([job.state, job.retries, job.done, broken.calls.length], ['failed', 12, 0, 17]);
+  const offline = await setup(t, () => {
+    throw Error('不要透传');
+  });
+  offline.add(offline.a, ['本地消息']);
+  await offline.start();
+  const failed = await offline.finish();
+  assert.match(failed.error, /连接/);
+  assert.doesNotMatch(failed.error, /不要透传/);
+  assert.equal(offline.calls.length, 1);
+});
+
+test('重试中停止时保留已入库的结果，未完成的原文不写标记', async t => {
+  const ready = Promise.withResolvers();
+  let requests = 0;
+  const { call, start, finish, add, a, topic, scope } = await setup(t, (_, signal) => {
+    if (++requests === 1) return { records: [posting(1), { ...posting(2), summary: '' }] };
+    ready.resolve();
+    return new Promise(resolve =>
+      signal.addEventListener('abort', () => resolve({ records: [posting(2)] }), { once: true }),
+    );
+  });
+  add(a, ['骑行', '公园']);
+  const task = await start();
+  await ready.promise;
+  assert.equal((await call('progress')).job.retrying, 1);
+  await call('stop', { job: task.id });
+  const job = await finish();
+  assert.deepEqual([job.state, job.found, job.done, requests], ['stopped', 1, 1, 2]);
+  assert.equal((await call('information', { topic })).total, 1);
+  assert.equal((await call('preview', scope)).pending, 1);
 });
 
 test('停止、重复启动与处理期间删除原文均不产生迟到结果', async t => {

@@ -123,13 +123,23 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
     const [chosen, choose] = useState(null);
     const [job, setJob] = useState(null);
     const [history, setHistory] = useState(null);
+    const [issues, setIssues] = useState(null);
+    // 消息与提取结果不是一一对应，分别展示本次任务的进度与已保存数量。
+    const taskStats = task =>
+      [
+        count('savedResults', task.found),
+        task.total > task.done && count('outstanding', task.total - task.done),
+        task.retries > 0 && count('retried', task.retries),
+      ]
+        .filter(Boolean)
+        .join(' · ');
     const reported = useRef(null);
     // 即使自动任务在首次轮询前结束，也显示失败原因；同一任务只提示一次。
     useEffect(() => {
       if (!job || job.state === 'running' || reported.current === job.id) return;
       reported.current = job.id;
       const errors = [...(job.history || []), job].filter(j => j.error);
-      if (errors.length) fail(errors.map(j => `${j.name}：${j.error}`).join('；'));
+      if (errors.length) setIssues(errors);
     }, [job]);
     const [webErrors, setWebErrors] = useState(null);
     // 即使专题没有命中，也能核查网站实际返回了什么，打开时才读取临时摘录。
@@ -405,11 +415,11 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
               'span',
               { className: 'wc-grow' },
               job.auto ? t('auto') + ' · ' : '',
-              t(job.state),
+              job.retrying ? count('retrying', job.retrying) : t(job.state),
               ' · ',
               job.name,
               `  ${job.done} / ${job.total} · `,
-              count('found', job.found),
+              running ? count('found', job.found) : taskStats(job),
               job.web?.available > 0 &&
                 h(
                   'small',
@@ -602,7 +612,7 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
           Dialog,
           { t, title: t('queue'), symbol: 'ai', onClose: () => setHistory(null) },
           history.map((j, i) =>
-            h('p', { key: i }, j.name, ' · ', t(j.state), ' · ', j.error || count('found', j.found)),
+            h('p', { key: i }, j.name, ' · ', t(j.state), ' · ', taskStats(j), j.error && ' · ' + j.error),
           ),
         ),
       dialog?.automatic &&
@@ -759,6 +769,45 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
             { className: 'wc-field' },
             webErrors.map(({ host, reason }, i) => h('p', { key: i }, h('strong', null, host), ' · ', reason)),
             h('small', null, t('webRetry')),
+          ),
+        ),
+      issues &&
+        h(
+          Dialog,
+          {
+            t,
+            title: t('taskIssue'),
+            symbol: 'alert',
+            onClose: () => setIssues(null),
+            footer: h('button', { className: 'wc-primary', onClick: () => setIssues(null) }, t('ok')),
+          },
+          issues.map((task, index) =>
+            h(
+              'div',
+              { key: index, className: 'wc-field' },
+              h('strong', null, task.name, ' · ', t(task.state)),
+              h('p', null, taskStats(task)),
+              h('p', null, task.error),
+              task.total > task.done &&
+                h(
+                  'small',
+                  null,
+                  t(task.redo ? 'resumeRedo' : 'resumeTask'),
+                  (task.hasLinks || !!task.web?.total) && t('resumeLinks'),
+                ),
+              task.found > 0 &&
+                h(
+                  'button',
+                  {
+                    className: 'wc-link',
+                    onClick: () => {
+                      setIssues(null);
+                      showTab(true, task.topic);
+                    },
+                  },
+                  t('view'),
+                ),
+            ),
           ),
         ),
       error &&

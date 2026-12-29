@@ -392,6 +392,29 @@ test('图片单独授权：先处理文字再补图，能力不可用时不发�
   assert.equal((await call({ action: 'preview', ...scope, images: true })).pending, 0);
 });
 
+test('自动提取遇到模型截断，复用同一份图片附件，完成后正常推进队列', async t => {
+  const { group, topic, call, model, finish, create, bind } = await autoSetup(t);
+  let uploads = 0;
+  const requests = [];
+  model.vision = async () => async () => [{ id: ++uploads }];
+  model.stream = async function* ({ messages }) {
+    requests.push(messages[0].content);
+    yield { type: 'text-delta', text: '{"records":[]}' };
+    yield { type: 'finish', reason: { kind: requests.length === 1 ? 'max-tokens' : 'stop' } };
+  };
+  await call({ action: 'saveAuto', topic, groups: [group], revision: 1, images: true, model: model.name });
+  await bind(await create('生活'));
+  await call(pictureZip, group);
+  const job = await finish();
+  assert.equal(job.state, 'complete');
+  assert.equal(job.history[0].retries, 1);
+  assert.equal(uploads, 1);
+  assert.deepEqual(
+    requests.map(c => c.find(part => part.type === 'image')?.attachment.id),
+    [1, 1, undefined],
+  );
+});
+
 test('自动模型按服务商和模型 ID 保存，同名模型不串用，移除后不回落到默认模型', async t => {
   const calls = [];
   let configured = true;
