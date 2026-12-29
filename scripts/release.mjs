@@ -37,5 +37,5 @@ for (const file of [...source, ...runtime].sort()) {
 mkdirSync('dist', { recursive: true });
 const output = `dist/${manifest.name}-${manifest.version}.zip`;
 writeFileSync(output, zip(parts));
-console.log(`完整源码与安装指南：${output}`);
+console.log(`完整源码与功能指南：${output}`);
 npm('pack', '--ignore-scripts', '--pack-destination', 'dist', '--silent');

@@ -677,6 +677,54 @@ test('跨分组归并保留人工内容、收藏与全部来源，筛选按同�
   assert.equal(lib.query().items.length, 2);
 });
 
+test('只忽略当前一对并持久化，可撤销、继续推荐其他组合，也可手动合并', async t => {
+  const { api, lib, path, add, a, topic, start, finish, call } = await setup(t, ({ messages }) => ({
+    records: messages.map(m => posting(m.id)),
+  }));
+  add(a, ['周日集合', '周末见', '东门集合']);
+  await start();
+  await finish();
+  const before = await call('similar', { topic });
+  assert.equal(before.pairs.length, 2);
+  // 取最早一条对应的组合，排除最优匹配后应出现同一条的另一组建议。
+  const pair = before.pairs.find(ids => ids.includes(1));
+  const records = pair.map(id => before.items.find(item => item.id === id));
+  const params = { topic, records };
+  assert.throws(() => api.read({ action: 'ignorePair', ...params }));
+  for (const bad of [
+    { topic: topic + 1 },
+    { records: [records[0], records[0]] },
+    { records: [records[0], { ...records[1], revision: 0 }] },
+  ]) {
+    assert.ok((await call('ignorePair', { ...params, ...bad })).error);
+  }
+  assert.deepEqual((await call('similar', { topic })).pairs, before.pairs);
+  assert.equal((await call('ignorePair', params)).ok, true);
+  assert.equal((await call('ignorePair', { topic, records: records.slice().reverse() })).ok, true);
+  const after = await call('similar', { topic });
+  assert.equal(after.pairs.length, 2);
+  assert.ok(!after.pairs.some(ids => ids.every(id => pair.includes(id))));
+  assert.deepEqual(after.items, before.items);
+  const reopened = createApi(new Library(path));
+  try {
+    const request = new Request('http://offline/api/dsh-chatsift', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'similar', topic }),
+    });
+    assert.deepEqual((await (await reopened.fetch(request)).json()).pairs, after.pairs);
+  } finally {
+    reopened.close();
+  }
+  assert.equal((await call('restorePair', params)).ok, true);
+  assert.deepEqual((await call('similar', { topic })).pairs, before.pairs);
+  await call('ignorePair', params);
+  assert.equal((await call('mergeInfo', params)).id, records[0].id);
+  assert.equal((await call('information', { topic })).total, 2);
+  await call('deleteInfo', { topic, info: records[0].id });
+  assert.equal(lib.db.prepare('SELECT COUNT(*) AS n FROM ignored_pairs').get().n, 0);
+});
+
 test('旧专题表升级后数据仍可阅读和编辑，原有处理标记保留', async t => {
   const { lib, topic, path, add, a, start, finish } = await setup(t, ({ messages }) => ({
     records: [posting(messages[0].id)],

@@ -1,6 +1,6 @@
 {
   "name": "dsh-chatsift",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -29,7 +29,9 @@
     "cordis.patch.yml",
     "LICENSE",
     "README.md",
-    "安装指南.md"
+    "screenshots.json",
+    "assets/market/*.png",
+    "功能指南.md"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",

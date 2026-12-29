@@ -270,33 +270,38 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
       : h(
           'div',
           { className: 'wc-library' },
+          // 专题栏独占一行时由外层限定吸顶范围，避免遮挡下方信息。
           h(
-            'aside',
-            { className: 'wc-topics' },
+            'div',
+            { className: 'wc-topic-rail' },
             h(
-              'div',
-              { className: 'wc-row wc-between' },
-              h('strong', null, t('topics')),
+              'aside',
+              { className: 'wc-topics' },
               h(
-                'button',
-                {
-                  className: 'wc-link',
-                  onClick: addTopic,
-                  'aria-label': t('createTopic'),
-                  title: t('createTopic'),
-                },
-                icon('plus', 18),
-              ),
-            ),
-            h(
-              'div',
-              { className: 'wc-topic-list' },
-              ...topics.map(topic =>
+                'div',
+                { className: 'wc-row wc-between' },
+                h('strong', null, t('topics')),
                 h(
                   'button',
-                  { key: topic.id, 'aria-pressed': topic.id === active.id, onClick: () => choose(topic.id) },
-                  h('span', null, topic.name),
-                  h('small', null, topic.count),
+                  {
+                    className: 'wc-link',
+                    onClick: addTopic,
+                    'aria-label': t('createTopic'),
+                    title: t('createTopic'),
+                  },
+                  icon('plus', 18),
+                ),
+              ),
+              h(
+                'div',
+                { className: 'wc-topic-list' },
+                ...topics.map(topic =>
+                  h(
+                    'button',
+                    { key: topic.id, 'aria-pressed': topic.id === active.id, onClick: () => choose(topic.id) },
+                    h('span', null, topic.name),
+                    h('small', null, topic.count),
+                  ),
                 ),
               ),
             ),
@@ -506,22 +511,26 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
                     ),
                   ),
                   h(
-                    'label',
-                    null,
-                    icon('search', 17),
-                    h('input', {
-                      type: 'search',
-                      maxLength: 500,
-                      value: keyword,
-                      'aria-label': t('placeholder'),
-                      placeholder: t('placeholder'),
-                      onChange: e => {
-                        setKeyword(e.target.value);
-                        if (!e.target.value && filter.keyword) search(filter.category, '');
-                      },
-                    }),
+                    'div',
+                    { className: 'wc-search-input' },
+                    h(
+                      'label',
+                      null,
+                      icon('search', 17),
+                      h('input', {
+                        type: 'search',
+                        maxLength: 500,
+                        value: keyword,
+                        'aria-label': t('placeholder'),
+                        placeholder: t('placeholder'),
+                        onChange: e => {
+                          setKeyword(e.target.value);
+                          if (!e.target.value && filter.keyword) search(filter.category, '');
+                        },
+                      }),
+                    ),
+                    h('button', { disabled: !categories }, t('search')),
                   ),
-                  h('button', { disabled: !categories }, t('search')),
                   h(Dates, { t, dates, onChange: editDate, disabled: !categories }),
                 ),
               ),
