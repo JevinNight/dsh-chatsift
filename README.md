@@ -1,10 +1,37 @@
-# 聊摘 ChatSift · DSH 插件
+<p align="center">
+  <img src="./docs/banner.svg" alt="将微信聊天记录按专题整理成可追溯原文的信息库" width="100%">
+</p>
 
-[下载最新版本](https://github.com/JevinNight/dsh-chatsift/releases/latest) · [安装指南](./安装指南.md) · [反馈问题或建议](https://github.com/JevinNight/dsh-chatsift/issues/new/choose) · [提交 PR](https://github.com/JevinNight/dsh-chatsift/pulls)
+<h1 align="center">聊摘 ChatSift</h1>
+
+<p align="center"><strong>一款把微信聊天记录整理成个人信息库的 DeepSeek Harness（DSH）插件。</strong></p>
+
+<p align="center">
+  导入微信私聊或群聊，按专题用 AI 提取信息，随时查看发布人和聊天原文。<br>
+  支持本地检索、Excel 与 Markdown 导出，还能按需同步到 Notion、Obsidian 和 ima。
+</p>
+
+<p align="center">
+  <a href="https://github.com/JevinNight/dsh-chatsift/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/JevinNight/dsh-chatsift?style=flat-square&amp;label=release"></a>
+  <a href="https://github.com/JevinNight/dsh-chatsift/actions/workflows/chatsift.yml?query=branch%3Amain"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/JevinNight/dsh-chatsift/chatsift.yml?branch=main&amp;style=flat-square&amp;label=tests"></a>
+  <a href="./package.json"><img alt="Node.js ≥24" src="https://img.shields.io/badge/node-%E2%89%A524-339933?style=flat-square&amp;logo=node.js&amp;logoColor=white"></a>
+  <a href="./LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-1e293b?style=flat-square"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/JevinNight/dsh-chatsift/releases/latest">下载最新版</a> ·
+  <a href="./安装指南.md">安装与升级</a> ·
+  <a href="#使用">使用指南</a> ·
+  <a href="#ai-提取与信息库">AI 提取与信息库</a> ·
+  <a href="https://github.com/JevinNight/dsh-chatsift/issues/new/choose">反馈问题或建议</a> ·
+  <a href="https://github.com/JevinNight/dsh-chatsift/pulls">提交 PR</a>
+</p>
+
+## 安装
 
 **安装请下载 Release 附件中的 `dsh-chatsift-版本号.zip`**。它包含运行依赖和安装指南，解压后在 DSH 插件管理中添加本地目录即可。GitHub 的 `Code → Download ZIP` 和 `Source code` 供开发者使用，需要自行安装依赖。
 
-在 DSH 侧栏导入微信合并转发生成的 ZIP，按分组搜索私聊和群聊，按自定义专题提取信息、核对原文。首次打开空库时提供四步引导；关闭、跳过或完成后不再自动弹出。右上角的问号可随时重看。
+在 DSH 侧栏打开「聊摘」。首次打开空库时会显示四步引导，关闭、跳过或完成后不再自动弹出。点击右上角的问号可随时重看。
 
 ## 使用
 
@@ -96,3 +123,7 @@
 问题与建议请从 [Issues](https://github.com/JevinNight/dsh-chatsift/issues) 提交。请使用虚构数据复现问题，不要公开聊天原包、数据库、令牌或未脱敏截图。代码变更从 `main` 新建分支，经 Pull Request 检查后合并。修改页面时请一起提交 `npm run build` 生成的 `client.js`。
 
 正式发版按[发布流程](https://github.com/JevinNight/dsh-chatsift/blob/main/RELEASING.md)执行。每版必须有对应的中文更新说明；历史版本和安装包见 [Releases](https://github.com/JevinNight/dsh-chatsift/releases)。
+
+## 许可证
+
+本项目采用 [MIT License](./LICENSE)。第三方依赖和品牌标识归各自权利人所有。

@@ -8,6 +8,7 @@
     "chatsift"
   ],
   "type": "module",
+  "license": "MIT",
   "description": "导入微信聊天记录，按专题提取信息并追溯原文",
   "engines": {
     "node": ">=24",
@@ -26,6 +27,8 @@
     "locale/*.json",
     "icon.svg",
     "cordis.patch.yml",
+    "LICENSE",
+    "docs/banner.svg",
     "README.md",
     "安装指南.md"
   ],
