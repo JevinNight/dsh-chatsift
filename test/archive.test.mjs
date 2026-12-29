@@ -321,8 +321,8 @@ async function autoSetup(t) {
   const { call, lib } = setup(t, model, url => visits.push(url));
   const group = lib.create('朋友').id;
   const create = async name =>
-    (await call({ action: 'saveTopic', name, prompt: '提取', fields: [{ name: '职位', type: 'text' }] })).id;
-  const topic = await create('工作');
+    (await call({ action: 'saveTopic', name, prompt: '提取', fields: [{ name: '书名', type: 'text' }] })).id;
+  const topic = await create('读书清单');
   const finish = async () => {
     for (let i = 0; i < 100; i++) {
       const { job } = await call({ action: 'progress' });
@@ -418,10 +418,10 @@ test('自动模型按服务商和模型 ID 保存，同名模型不串用，移�
   );
   assert.doesNotMatch(JSON.stringify(catalog), /内部信息|仅限服务端/);
   assert.throws(() => api.read({ action: 'models' }));
-  const group = lib.create('招聘').id;
+  const group = lib.create('旅行搭子').id;
   const { id: topic } = await call({
     action: 'saveTopic',
-    name: '职位',
+    name: '旅行攻略',
     prompt: '提取',
     fields: [{ name: '名称', type: 'text' }],
   });
@@ -466,9 +466,9 @@ test('已有分组或仅建过专题的旧用户升级后不弹引导', async t 
   const { call } = setup(t);
   const topic = await call({
     action: 'saveTopic',
-    name: '岗位',
-    prompt: '提取岗位信息',
-    fields: [{ name: '岗位', type: 'text' }],
+    name: '餐厅推荐',
+    prompt: '整理朋友推荐的餐厅',
+    fields: [{ name: '店名', type: 'text' }],
   });
   assert.ok(topic.id);
   assert.equal((await call({ action: 'status' })).showGuide, false);

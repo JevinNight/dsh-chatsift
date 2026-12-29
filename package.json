@@ -1,6 +1,6 @@
 {
   "name": "dsh-chatsift",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -28,7 +28,6 @@
     "icon.svg",
     "cordis.patch.yml",
     "LICENSE",
-    "docs/banner.svg",
     "README.md",
     "安装指南.md"
   ],

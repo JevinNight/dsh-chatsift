@@ -30,8 +30,8 @@ const copy = {
     'Create a topic in the library. Describe what to look for, then add fields yourself or let AI suggest them.',
   ],
   guideTopicExample: [
-    '例如「招聘信息」：只提取招聘和内推，按公司、岗位、薪资整理。发布人会自动关联。',
-    'For example: extract job openings and referrals by company, position and salary. The poster is linked automatically.',
+    '朋友说「周六九点在公园东门集合，记得带水」。建个「周末出游」专题，就能把时间、地点和要带的东西整理出来。',
+    '“Meet at the east gate of the park at 9 on Saturday. Bring water.” A Weekend Plans topic can capture the time, meeting point and what to bring.',
   ],
   guideResult: ['提取信息，回看原文', 'Extract and check the source'],
   guideResultText: [
@@ -113,7 +113,7 @@ const copy = {
     'Connect the MCP server in DSH, enable its write tool and refresh.',
   ],
   syncNotion: ['父页面链接或页面 ID', 'Parent page URL or ID'],
-  syncObsidian: ['库内目录，如 微信信息库/招聘', 'Vault folder, e.g. Inbox/Jobs'],
+  syncObsidian: ['库内目录，如 微信信息库/美食地图', 'Vault folder, e.g. Inbox/Food'],
   syncIma: ['知识库 ID', 'Knowledge base ID'],
   syncChoose: ['本次同步到', 'Sync this time to'],
   syncEmpty: [
@@ -161,11 +161,11 @@ const copy = {
   ],
   deleteInfoHint: ['仅删除这条提取结果，保留聊天原文。', 'Delete this result only. Keep the source messages.'],
   topicName: ['专题名称', 'Topic name'],
-  topicExample: ['例如：招聘信息、外包需求', 'e.g. Job listings'],
+  topicExample: ['例如：周末出游、餐厅推荐、读书清单', 'e.g. Weekend plans, restaurants, reading list'],
   instructions: ['提取要求', 'Instructions'],
   instructionExample: [
-    '描述你想保留和排除的内容，例如：提取招聘和内推消息，忽略求职和闲聊。',
-    'Describe what to include and exclude.',
+    '例如：只整理已经确定的周末出游安排，记下集合时间、地点和要带的东西，跳过还在讨论的提议。',
+    'For example: List confirmed weekend plans with the meeting time, place and what to bring. Skip tentative suggestions.',
   ],
   fields: ['提取字段', 'Fields'],
   fieldName: ['字段名称', 'Field name'],
@@ -245,8 +245,8 @@ const copy = {
   found: ['整理出 {n} 条信息', '{n} results'],
   emptyTopics: ['创建第一个信息专题', 'Create your first topic'],
   topicsHint: [
-    '描述想找的信息，例如招聘岗位或租房信息，再选择聊天记录进行提取。',
-    'Describe the information you need, then choose chats to extract from.',
+    '想记住朋友推荐的餐厅、好书或电影？建一个专题，再选聊天记录，让 AI 帮你整理。',
+    'Want to keep track of restaurants, books or films friends recommend? Create a topic and choose the chats to search.',
   ],
   noInfo: ['这个专题还没有信息', 'No entries yet'],
   infoSearch: ['搜索标题、字段或发布人', 'Search titles, fields or senders'],
