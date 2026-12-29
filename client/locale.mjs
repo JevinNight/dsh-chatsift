@@ -1,5 +1,36 @@
 /** 宿主语言切换时使用同一套键，按列注册中英文文案。 */
 const copy = {
+  fileMissing: ['原包未包含此附件或原件已损坏', 'Missing or damaged attachment'],
+  fileDownload: ['下载', 'Download'],
+  filePreview: ['预览', 'Preview'],
+  fileNoPreview: ['请下载后查看', 'Download to open'],
+  prevFile: ['上一页', 'Previous page'],
+  nextFile: ['下一页', 'Next page'],
+  zoomIn: ['放大', 'Zoom in'],
+  zoomOut: ['缩小', 'Zoom out'],
+  zoomReset: ['恢复原始大小', 'Reset zoom'],
+  pageText: ['查看本页文字', 'View page text'],
+  pdfPage: ['第 {n} 页', 'Page {n}'],
+  citedPages: ['引用页码', 'Cited pages'],
+  fileCount: ['{n} 个文件', '{n} files'],
+  fileRead: ['已读取文件 {n}', 'Files read: {n}'],
+  fileChoice: ['读取文件内容', 'Read file contents'],
+  fileHint: [
+    '待处理 / 可读文件。勾选后，PDF、Word、Excel、PPT 和文本文件的正文会发给模型，长文档可能分多次处理。',
+    'Pending / readable. If enabled, document text is sent to the model, in batches for longer files.',
+  ],
+  fileAutoHint: [
+    '将所选分组新导入的可读文件正文发给此模型，长文档可能增加用量。',
+    'Send readable text from new documents in selected groups to this model. Long files may increase usage.',
+  ],
+  fileSkipped: [
+    '有 {n} 个附件缺失或不支持正文提取，仅处理聊天文字。',
+    '{n} attachments missing or unsupported. Only message text is processed.',
+  ],
+  filePending: [
+    '聊天文字已处理，可勾选「读取文件内容」补提附件。',
+    'Message text processed. Enable file reading to include documents.',
+  ],
   guide: ['使用引导', 'Getting started'],
   guideSkip: ['跳过', 'Skip'],
   guideBack: ['上一步', 'Back'],

@@ -27,6 +27,37 @@ var panel = (() => {
 
   // client/locale.mjs
   var copy = {
+    fileMissing: ["原包未包含此附件或原件已损坏", "Missing or damaged attachment"],
+    fileDownload: ["下载", "Download"],
+    filePreview: ["预览", "Preview"],
+    fileNoPreview: ["请下载后查看", "Download to open"],
+    prevFile: ["上一页", "Previous page"],
+    nextFile: ["下一页", "Next page"],
+    zoomIn: ["放大", "Zoom in"],
+    zoomOut: ["缩小", "Zoom out"],
+    zoomReset: ["恢复原始大小", "Reset zoom"],
+    pageText: ["查看本页文字", "View page text"],
+    pdfPage: ["第 {n} 页", "Page {n}"],
+    citedPages: ["引用页码", "Cited pages"],
+    fileCount: ["{n} 个文件", "{n} files"],
+    fileRead: ["已读取文件 {n}", "Files read: {n}"],
+    fileChoice: ["读取文件内容", "Read file contents"],
+    fileHint: [
+      "待处理 / 可读文件。勾选后，PDF、Word、Excel、PPT 和文本文件的正文会发给模型，长文档可能分多次处理。",
+      "Pending / readable. If enabled, document text is sent to the model, in batches for longer files."
+    ],
+    fileAutoHint: [
+      "将所选分组新导入的可读文件正文发给此模型，长文档可能增加用量。",
+      "Send readable text from new documents in selected groups to this model. Long files may increase usage."
+    ],
+    fileSkipped: [
+      "有 {n} 个附件缺失或不支持正文提取，仅处理聊天文字。",
+      "{n} attachments missing or unsupported. Only message text is processed."
+    ],
+    filePending: [
+      "聊天文字已处理，可勾选「读取文件内容」补提附件。",
+      "Message text processed. Enable file reading to include documents."
+    ],
     guide: ["使用引导", "Getting started"],
     guideSkip: ["跳过", "Skip"],
     guideBack: ["上一步", "Back"],
@@ -400,6 +431,8 @@ var panel = (() => {
 
   // client/ui.mjs
   var icons = {
+    download: "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    document: "M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6",
     guide: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12.4 12 14M12 17v.2",
     ai: "M10 3Q10 12 2 13Q10 13 10 22Q10 13 18 13Q10 12 10 3Z M19 2v7M15.5 5.5h7",
     library: "M3 4h4v16H3zM10 4h3v16h-3zM15 5l4-1 3 15-4 1z",
@@ -476,7 +509,7 @@ var panel = (() => {
   }
 
   // lib/protocol.mjs
-  var apiVersion = 16;
+  var apiVersion = 17;
 
   // client/request.mjs
   function createRequest(t) {
@@ -490,19 +523,24 @@ var panel = (() => {
           headers: { "Content-Type": file ? "application/zip" : "application/json" },
           body: file || JSON.stringify(data),
           signal: AbortSignal.timeout(
-            data.action === "suggest" ? 13e4 : data.action === "syncSend" ? 55e3 : file || data.action === "excel" ? 9e4 : 15e3
+            data.action === "suggest" ? 13e4 : data.action === "syncSend" ? 55e3 : file || ["fileDownload", "filePreview", "fileMedia", "excel"].includes(data.action) ? 9e4 : 15e3
           )
         });
         if (data.action === "excel" && response.ok && response.headers.get("content-type")?.includes("spreadsheetml.sheet"))
           return await response.blob();
         if (data.action === "image" && response.ok && response.headers.get("content-type")?.startsWith("image/"))
           return await response.blob();
+        if (response.ok && ["fileDownload", "fileMedia"].includes(data.action)) {
+          const type = response.headers.get("content-type") ?? "";
+          if (data.action === "fileDownload" ? type === "application/octet-stream" : /^(image|video|audio)\//.test(type))
+            return await response.blob();
+        }
         value = await response.json();
       } catch {
         throw new Error(t("connection"));
       }
       if (data.action === "status" && value?.apiVersion !== apiVersion) throw new Error(t("old"));
-      if (!response.ok || ["image", "excel"].includes(data.action))
+      if (!response.ok || ["image", "excel", "fileDownload", "fileMedia"].includes(data.action))
         throw new Error(value?.apiVersion === apiVersion && value.error || t("connection"));
       return value;
     }
@@ -845,6 +883,160 @@ var panel = (() => {
     );
   }
 
+  // client/attachment.mjs
+  function labelSize(bytes) {
+    if (bytes < 1024) return bytes + " B";
+    if (bytes < 1048576) return (bytes / 1024).toFixed(1) + " KB";
+    return (bytes / 1048576).toFixed(1) + " MB";
+  }
+  function safeName(name) {
+    return name.split(/[\\/]/).at(-1).replace(/[\x00-\x1f:*?"<>|\u202a-\u202e\u2066-\u2069]/g, "_").replace(/^\.+/, "") || "attachment";
+  }
+  function Preview({ t, row, request, start, close, download: download2 }) {
+    const [page, setPage] = useState(start), [zoom, setZoom] = useState(100);
+    const [result, setResult] = useState(null);
+    const file = row.file;
+    useEffect(() => {
+      let active = true, url;
+      const media = ["image", "media"].includes(file.kind);
+      request({ action: media ? "fileMedia" : "filePreview", id: row.id, page }).then(
+        (data2) => {
+          if (!active) return;
+          if (media) {
+            url = URL.createObjectURL(data2);
+            setResult({ page, url, type: data2.type.split("/")[0] });
+          } else setResult({ ...data2, page });
+        },
+        (error2) => {
+          if (active) setResult({ page, error: error2.message });
+        }
+      );
+      return () => {
+        active = false;
+        if (url) URL.revokeObjectURL(url);
+      };
+    }, [page, row.id, file.kind, request]);
+    const data = result?.page === page ? result : null;
+    const total = result?.total ?? 1;
+    const error = () => setResult({ page, error: t("fileNoPreview") });
+    const footer = h(
+      React.Fragment,
+      null,
+      total > 1 && h(
+        "div",
+        { className: "wc-row wc-file-nav" },
+        h("button", { disabled: page <= 1, onClick: () => setPage((n) => n - 1), "aria-label": t("prevFile") }, "‹"),
+        h("span", { "aria-live": "polite" }, page + " / " + total),
+        h(
+          "button",
+          { disabled: page >= total, onClick: () => setPage((n) => n + 1), "aria-label": t("nextFile") },
+          "›"
+        )
+      ),
+      file.kind === "pdf" && h(
+        "div",
+        { className: "wc-row wc-file-nav" },
+        h(
+          "button",
+          { disabled: zoom <= 50, onClick: () => setZoom((n) => n - 25), "aria-label": t("zoomOut") },
+          "−"
+        ),
+        h("button", { className: "wc-link", onClick: () => setZoom(100), title: t("zoomReset") }, zoom + "%"),
+        h(
+          "button",
+          { disabled: zoom >= 250, onClick: () => setZoom((n) => n + 25), "aria-label": t("zoomIn") },
+          "+"
+        )
+      ),
+      download2
+    );
+    return h(
+      Dialog,
+      { t, title: file.name, symbol: "document", onClose: close, wide: true, footer },
+      !data ? h("p", { role: "status" }, t("loading")) : data.error ? h("p", { role: "alert" }, data.error) : h(
+        "div",
+        { className: "wc-file-view", key: page },
+        data.image ? h("img", {
+          alt: t("pdfPage").replace("{n}", page),
+          style: { width: zoom + "%" },
+          src: "data:image/png;base64," + data.image,
+          onError: error
+        }) : data.url ? h(data.type === "image" ? "img" : data.type, {
+          src: data.url,
+          alt: file.name,
+          controls: true,
+          onError: error
+        }) : h("pre", null, data.text),
+        data.image && data.text && h("details", null, h("summary", null, t("pageText")), h("pre", null, data.text))
+      )
+    );
+  }
+  function Attachment({ row, request, t, keyword }) {
+    const { file } = row;
+    const [page, open] = useState(null), [busy, setBusy] = useState(false), [error, fail] = useState("");
+    const missing = file.size < 0, preview = !missing && file.kind !== "other";
+    const save = async () => {
+      setBusy(true);
+      try {
+        const blob = await request({ action: "fileDownload", id: row.id });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = safeName(file.name);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3e4);
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    const download2 = h(
+      "button",
+      { className: "wc-link", disabled: busy, onClick: save },
+      icon("download"),
+      t(busy ? "loading" : "fileDownload")
+    );
+    const first = file.pages?.[0] ?? 1;
+    const badge = file.name.match(/\.([a-z0-9]{2,5})$/i)?.[1].toUpperCase();
+    const title = h(
+      React.Fragment,
+      null,
+      h("span", { className: "wc-file-type", "data-kind": file.kind }, badge || icon("document", 22)),
+      h(
+        "span",
+        { className: "wc-file-name" },
+        h("strong", null, highlight(file.name, keyword)),
+        h(
+          "small",
+          null,
+          missing ? t("fileMissing") : labelSize(file.size) + (!preview ? " · " + t("fileNoPreview") : "")
+        )
+      )
+    );
+    return h(
+      React.Fragment,
+      null,
+      h(
+        "div",
+        { className: "wc-file-card" },
+        preview ? h("button", { className: "wc-file-main", onClick: () => open(first) }, title) : h("div", { className: "wc-file-main" }, title),
+        preview && h("button", { className: "wc-link", onClick: () => open(first) }, t("filePreview")),
+        !missing && download2
+      ),
+      file.pages?.length > 0 && h(
+        "div",
+        { className: "wc-file-pages" },
+        t("citedPages"),
+        file.pages.map(
+          (n) => h("button", { key: n, className: "wc-link", onClick: () => open(n) }, t("pdfPage").replace("{n}", n))
+        )
+      ),
+      page !== null && h(Preview, { t, row, request, start: page, close: () => open(null), download: download2 }),
+      error && h(Dialog, { t, title: t("fileDownload"), symbol: "alert", onClose: () => fail("") }, error)
+    );
+  }
+
   // client/messages.mjs
   function Photo({ row, request, t, open }) {
     const ref = useRef(null);
@@ -920,7 +1112,7 @@ var panel = (() => {
               h("time", null, row.stamp.slice(11)),
               h("button", { className: "wc-link", disabled: loading, onClick: () => remove(row) }, t("remove"))
             ),
-            row.picture ? h(Photo, { row, open, t, request }) : h("pre", null, highlight(row.body, filter.keyword))
+            row.file ? h(Attachment, { row, t, request, keyword: filter.keyword }) : row.picture ? h(Photo, { row, open, t, request }) : h("pre", null, highlight(row.body, filter.keyword))
           )
         )
       );
@@ -1125,14 +1317,16 @@ var panel = (() => {
     );
     const [dates, setDates] = useState({ startDate: filter.startDate, endDate: filter.endDate });
     const [images, setImages] = useState(false);
+    const [documents, setDocuments] = useState(false);
     const [redo, setRedo] = useState(false);
     const [busy, setBusy] = useState(false);
     const [editor, setEditor] = useState(false);
     const [estimate, setEstimate] = useState(null);
     const [confirmWeb, setConfirmWeb] = useState(false);
     const range = { topic, groups, ...dateParams(dates), redo, keyword: filter.keyword, batch: filter.batch };
-    const scope = { ...range, images };
+    const scope = { ...range, images, documents };
     const rangeKey = topic && groups.length && !dateError(dates) ? JSON.stringify(range) : "";
+    useEffect(() => setDocuments(false), [rangeKey]);
     const key = rangeKey ? JSON.stringify(scope) : "";
     const current = rangeKey && estimate?.rangeKey === rangeKey ? estimate : null;
     const preview = current?.key === key ? current : null;
@@ -1296,6 +1490,15 @@ var panel = (() => {
             current.truncated && h("small", null, t("webMore"))
           ),
           (current?.pictures > 0 || images) && h(VisionChoice, { t, images, setImages, busy, pictures: current?.pictures }),
+          (current?.documents > 0 || documents) && h(DocumentChoice, {
+            t,
+            documents,
+            setDocuments,
+            busy,
+            total: current?.documents,
+            pending: current?.pendingFiles
+          }),
+          current?.unavailable > 0 && h("small", null, count("fileSkipped", current.unavailable)),
           current?.unsupported && h("small", null, t("webUnsupported")),
           h(
             "div",
@@ -1318,7 +1521,9 @@ var panel = (() => {
               h(
                 "small",
                 null,
-                !preview.total ? t("noMatch") : !pending ? t(links.length ? "webRedo" : "noPending") : preview.model ? t("disclosure") + preview.model : t("noModel")
+                !preview.total ? t("noMatch") : !pending ? t(
+                  !documents && preview.pendingFiles ? "filePending" : links.length ? "webRedo" : "noPending"
+                ) : preview.model ? t("disclosure") + preview.model : t("noModel")
               ),
               !!pending && !!preview.model && h("small", null, t("retryHint"))
             ))
@@ -1385,9 +1590,29 @@ var panel = (() => {
       h("small", null, t("visionHint"))
     );
   }
+  function DocumentChoice({ t, documents, setDocuments, busy, total, pending }) {
+    return h(
+      "div",
+      { className: "wc-field" },
+      h(
+        "label",
+        { className: "wc-check" },
+        h("input", {
+          type: "checkbox",
+          checked: documents,
+          disabled: busy,
+          onChange: (e) => setDocuments(e.target.checked)
+        }),
+        t("fileChoice"),
+        total > 0 ? ` (${pending} / ${total})` : null
+      ),
+      h("small", null, t(total == null ? "fileAutoHint" : "fileHint"))
+    );
+  }
   function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
     const [groups, setGroups] = useState(topic.auto.map((r) => r.category));
     const previous = topic.auto[0];
+    const [documents, setDocuments] = useState(!!previous?.documents);
     const [images, setImages] = useState(previous ? !!previous.images : true);
     const [model, setModel] = useState(previous?.model ?? "");
     const [catalog, setCatalog] = useState(null), [retry, setRetry] = useState(0);
@@ -1416,7 +1641,15 @@ var panel = (() => {
     const save = async () => {
       setBusy(true);
       try {
-        await request({ action: "saveAuto", topic: topic.id, revision: topic.revision, groups, images, model });
+        await request({
+          action: "saveAuto",
+          topic: topic.id,
+          revision: topic.revision,
+          groups,
+          images,
+          documents,
+          model
+        });
         saved();
       } catch (e) {
         fail(e.message);
@@ -1513,7 +1746,8 @@ var panel = (() => {
           ),
           h("small", null, t(categories.length ? "autoEmpty" : "noGroups"))
         ),
-        h(VisionChoice, { t, images, setImages, busy })
+        h(VisionChoice, { t, images, setImages, busy }),
+        h(DocumentChoice, { t, documents, setDocuments, busy })
       )
     );
   }
@@ -2455,7 +2689,7 @@ var panel = (() => {
               "div",
               { key: m.id, className: "wc-source" + (m.source ? " wc-cited" : "") },
               h("small", null, senderOf(m, t), " · ", m.groupName, " · ", m.stamp || t("unknown")),
-              !m.deleted && (m.picture ? h(Photo, { t, row: m, request, open: setPhoto }) : h("pre", null, m.body)),
+              !m.deleted && (m.file ? h(Attachment, { row: m, t, request }) : m.picture ? h(Photo, { t, row: m, request, open: setPhoto }) : h("pre", null, m.body)),
               m.pages?.map(
                 (page) => h(
                   "details",
@@ -2763,6 +2997,7 @@ var panel = (() => {
                 info.stamp || t("unknown"),
                 " · ",
                 count("sourceCount", info.sources),
+                info.fileCount > 0 && " · " + count("fileCount", info.fileCount),
                 info.posts.length ? " · " + count("posts", info.posts.length) : ""
               )
             ),
@@ -2781,7 +3016,7 @@ var panel = (() => {
   }
 
   // client/styles.css
-  var styles_default = ".wc-root {\n  --bg: var(--dsw-alias-bg-base, #fff);\n  --ink: var(--dsw-alias-label-primary, #1f252c);\n  --muted: var(--dsw-alias-label-secondary, #626b7a);\n  --line: var(--dsw-alias-border-l1, #e7e9ed);\n  --edge: var(--dsw-alias-border-l2, #d5d9e0);\n  --accent: var(--dsw-alias-brand-primary, #3069da);\n  --soft: color-mix(in srgb, var(--ink) 4%, var(--bg));\n  --tint: color-mix(in srgb, var(--accent) 9%, var(--bg));\n  --danger: var(--dsw-alias-state-error-primary, #c43d42);\n  width: 100%;\n  flex: 1 1 auto;\n  height: 100%;\n  min-width: 0;\n  overflow: auto;\n  background: var(--bg);\n  color: var(--ink);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.55;\n  scrollbar-gutter: stable;\n}\n.wc-root * {\n  box-sizing: border-box;\n  min-width: 0;\n}\n.wc-root :is(h1, h2, h3, p, pre) {\n  margin: 0;\n}\n.wc-root h1 {\n  font-size: 22px;\n  line-height: 1.4;\n  letter-spacing: -0.5px;\n  font-weight: 650;\n}\n.wc-root h2 {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-root h3 {\n  font-size: 14px;\n  font-weight: 600;\n}\n.wc-root :is(p, pre, strong, small) {\n  overflow-wrap: anywhere;\n}\n.wc-root pre {\n  white-space: pre-wrap;\n  font: inherit;\n  line-height: 1.8;\n  user-select: text;\n}\n.wc-root small,\n.wc-sub {\n  font-size: 13px;\n  color: var(--muted);\n}\n.wc-wrap {\n  /* 顶栏已通过宿主顶部安全区避让窗口按钮，内容区始终使用面板实际宽度。 */\n  width: 100%;\n  padding: 0 clamp(12px, 2.5%, 32px) 24px;\n}\n.wc-root :is(button, input, select, textarea) {\n  background: var(--bg);\n  border: 1px solid var(--edge);\n  border-radius: 9px;\n  padding: 8px 11px;\n  min-height: 36px;\n  color: var(--ink);\n  font: inherit;\n  line-height: 1.4;\n}\n.wc-root :is(input, select, textarea) {\n  width: 100%;\n  caret-color: var(--accent);\n}\n.wc-root textarea {\n  resize: vertical;\n  min-height: 92px;\n  line-height: 1.65;\n  display: block;\n}\n.wc-root input::placeholder,\n.wc-root textarea::placeholder {\n  color: var(--muted);\n  opacity: 0.85;\n}\n.wc-root button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 7px 13px;\n  cursor: pointer;\n  white-space: nowrap;\n  font-weight: 500;\n  transition:\n    background 0.15s,\n    transform 0.15s,\n    border-color 0.15s;\n}\n.wc-root button:enabled:hover {\n  background: var(--soft);\n  border-color: var(--muted);\n}\n.wc-root button:enabled:active {\n  transform: scale(0.98);\n}\n.wc-root :disabled {\n  opacity: 0.52;\n  cursor: default;\n}\n.wc-root :focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.wc-root svg {\n  flex: none;\n}\n.wc-root .wc-primary {\n  color: #fff;\n  background: var(--accent);\n  border-color: transparent;\n}\n.wc-root .wc-primary:enabled:hover {\n  background: color-mix(in srgb, var(--accent), black 12%);\n  border-color: transparent;\n}\n.wc-root .wc-quiet {\n  background: transparent;\n  border-color: transparent;\n  color: var(--muted);\n  padding-inline: 8px;\n}\n.wc-root .wc-quiet:enabled:hover {\n  border-color: transparent;\n  color: var(--ink);\n}\n.wc-row,\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-bar,\n.wc-nav,\n.wc-search {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-row {\n  flex-wrap: wrap;\n}\n.wc-heading,\n.wc-between,\n.wc-nav {\n  justify-content: space-between;\n}\n.wc-grow {\n  flex: 1;\n}\n.wc-root .wc-search {\n  flex-wrap: wrap;\n}\n.wc-search > select {\n  flex: 1 1 clamp(150px, 22%, 220px);\n}\n.wc-search-input {\n  flex: 100 1 320px;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 10px;\n}\n.wc-search > .wc-range {\n  flex-basis: 100%;\n}\n.wc-search label {\n  position: relative;\n}\n.wc-search label svg {\n  position: absolute;\n  left: 12px;\n  top: 50%;\n  transform: translateY(-50%);\n  color: var(--muted);\n}\n.wc-root .wc-search input[type='search'] {\n  padding-left: 36px;\n}\n.wc-range {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  color: var(--muted);\n}\n.wc-dates {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 1fr auto 1fr;\n  gap: 8px;\n  width: min(100%, 330px);\n}\n.wc-root .wc-dates input {\n  padding: 6px 8px;\n  min-height: 36px;\n  font-size: 13px;\n  color-scheme: inherit;\n}\n.wc-root .wc-range .wc-link[aria-pressed='true'],\n.wc-root .wc-nav [aria-current='page'] {\n  background: var(--tint);\n  color: var(--accent);\n  font-weight: 600;\n}\n.wc-range .wc-actions {\n  gap: 4px;\n}\n.wc-root .wc-range .wc-link {\n  padding-inline: 10px;\n  color: var(--muted);\n}\n.wc-nav {\n  position: sticky;\n  bottom: 0;\n  background: var(--bg);\n  border-top: 1px solid var(--line);\n  padding: 12px 0;\n  flex-wrap: wrap;\n  z-index: 1;\n  font-size: 13px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-nav select {\n  width: auto;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-nav .wc-bar {\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.wc-root .wc-nav button {\n  min-width: 32px;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-root .wc-nav .wc-number {\n  border-color: transparent;\n}\n\n.wc-root .wc-link {\n  border: none;\n  min-height: 28px;\n  font-size: 13px;\n  color: var(--accent);\n  padding: 3px 6px;\n  background: transparent;\n}\n.wc-root mark {\n  background: color-mix(in srgb, #f6c743 36%, transparent);\n  color: inherit;\n}\n.wc-empty {\n  display: grid;\n  justify-items: center;\n  text-align: center;\n  gap: 8px;\n  padding: clamp(44px, 12vh, 120px) 0;\n}\n.wc-empty > svg {\n  padding: 13px;\n  border-radius: 17px;\n  background: var(--tint);\n  color: var(--accent);\n  margin-bottom: 8px;\n}\n.wc-empty .wc-actions {\n  margin-top: 12px;\n}\n.wc-center {\n  text-align: center;\n  margin-top: 20px;\n}\n\n.wc-root dialog {\n  position: fixed;\n  inset: 0;\n  margin: auto;\n  width: min(440px, calc(100vw - 32px));\n  max-width: none;\n  max-height: 80dvh;\n  padding: 0;\n  border: 1px solid var(--line);\n  border-radius: 16px;\n  color: var(--ink);\n  background: var(--bg);\n  box-shadow: 0 18px 64px #0003;\n  font: inherit;\n  overflow: hidden;\n}\n.wc-root dialog[open] {\n  display: flex;\n  flex-direction: column;\n}\n.wc-root dialog::backdrop {\n  background: #10152260;\n}\n.wc-modal-head {\n  padding: 20px 22px 12px;\n}\n.wc-modal-body {\n  padding: 4px 22px;\n  overflow: auto;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  user-select: text;\n}\n.wc-modal-foot {\n  justify-content: flex-end;\n  padding: 18px 22px 20px;\n}\n.wc-modal-head h2 svg {\n  color: var(--accent);\n}\n.wc-modal-head.wc-alert h2 svg {\n  color: var(--danger);\n}\n.wc-heading h1 {\n  margin-right: 4px;\n}\n.wc-root .wc-search {\n  margin-bottom: 20px;\n}\n.wc-root dialog {\n  width: min(500px, calc(100vw - 32px));\n  max-height: calc(100dvh - 36px);\n  white-space: normal;\n}\n.wc-root dialog[role='alertdialog'] {\n  width: min(390px, calc(100vw - 32px));\n}\n.wc-root .wc-modal-body {\n  white-space: normal;\n  padding-block: 6px;\n}\n.wc-root .wc-modal-head button {\n  min-height: 28px;\n  padding: 4px;\n}\n.wc-root .wc-modal-foot {\n  border-top: 1px solid var(--line);\n  margin-top: 16px;\n  padding-block: 16px;\n}\n.wc-fields {\n  display: grid;\n  gap: 20px;\n}\n.wc-field {\n  display: grid;\n  gap: 8px;\n}\n.wc-field label,\n.wc-field strong {\n  font-weight: 550;\n}\n.wc-required {\n  color: var(--danger);\n  margin-left: 4px;\n}\n.wc-root .wc-drop {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  width: 100%;\n  padding: 22px 12px;\n  min-height: 140px;\n  border: 1px dashed var(--edge);\n  border-radius: 12px;\n  background: var(--soft);\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n.wc-drop > svg,\n.wc-drop span,\n.wc-root .wc-day svg {\n  color: var(--accent);\n}\n.wc-drop > svg {\n  margin-bottom: 6px;\n}\n.wc-drop span {\n  font-size: 13px;\n}\n.wc-root .wc-drop:is(:hover:enabled, .wc-over) {\n  background: var(--tint);\n  border-color: var(--accent);\n}\n.wc-root .wc-new {\n  display: grid;\n  gap: 8px;\n  border-left: 2px solid var(--accent);\n  padding: 2px 0 2px 14px;\n  margin: 4px 0;\n}\n.wc-new .wc-row {\n  justify-content: flex-end;\n}\n.wc-new small {\n  margin-bottom: 4px;\n}\n.wc-notice {\n  background: var(--tint);\n  color: var(--ink);\n  padding: 9px 12px;\n  border-radius: 10px;\n  margin: 0 0 18px;\n  font-size: 13px;\n}\n.wc-notice > .wc-quiet {\n  min-height: 28px;\n  padding: 3px;\n}\n.wc-notice > svg {\n  color: var(--accent);\n}\n.wc-day {\n  padding: 11px 0;\n  color: var(--muted);\n  font-weight: 500;\n  font-size: 13px;\n  border-bottom: 1px solid var(--line);\n  font-variant-numeric: tabular-nums;\n}\n.wc-item {\n  display: flex;\n  gap: 13px;\n  align-items: flex-start;\n  padding: 17px 4px;\n}\n.wc-item + .wc-item {\n  border-top: 1px solid var(--line);\n}\n.wc-item .wc-meta {\n  gap: 4px 12px;\n  font-size: 13px;\n  color: var(--muted);\n  margin-bottom: 5px;\n}\n.wc-meta strong {\n  font-size: 14px;\n  color: var(--ink);\n  font-weight: 600;\n}\n.wc-item time {\n  margin-left: auto;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-item .wc-link {\n  min-height: 24px;\n  padding: 0 4px;\n  color: var(--muted);\n}\n.wc-root .wc-item .wc-link:enabled:hover {\n  color: var(--danger);\n  background: color-mix(in srgb, var(--danger) 8%, transparent);\n}\n.wc-root .wc-avatar {\n  display: grid;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  flex: none;\n  border-radius: 11px;\n  color: var(--accent);\n  background: var(--tint);\n  font-weight: 600;\n  font-size: 15px;\n}\n.wc-root .wc-danger {\n  color: #fff;\n  background: var(--danger);\n  border-color: transparent;\n}\n.wc-root .wc-danger:enabled:hover {\n  background: color-mix(in srgb, var(--danger), black 12%);\n  border-color: transparent;\n}\n.wc-preview {\n  margin-top: 12px;\n  padding: 12px;\n  background: var(--soft);\n  border-radius: 10px;\n}\n.wc-preview pre {\n  margin-top: 6px;\n  max-height: 8em;\n  overflow: auto;\n}\n.wc-preview .wc-picture img {\n  max-height: 150px;\n}\n.wc-root .wc-modal-body .wc-actions {\n  margin-top: 14px;\n}\n.wc-root .wc-photo {\n  display: block;\n  border: 0;\n  background: var(--soft);\n  padding: 0;\n  border-radius: 9px;\n  overflow: hidden;\n  cursor: zoom-in;\n  width: fit-content;\n  max-width: min(260px, 100%);\n  margin-top: 8px;\n  white-space: normal;\n}\n.wc-photo img {\n  display: block;\n  max-width: 100%;\n  max-height: 185px;\n  object-fit: contain;\n}\n.wc-photo small {\n  display: block;\n  padding: 14px;\n}\n.wc-root dialog.wc-image-dialog {\n  width: min(900px, calc(100vw - 32px));\n}\n.wc-picture {\n  margin-top: 12px;\n  display: grid;\n  justify-items: center;\n  align-items: center;\n  background: var(--soft);\n  border-radius: 10px;\n  overflow: hidden;\n  min-height: 110px;\n}\n.wc-picture img {\n  display: block;\n  max-width: 100%;\n  max-height: calc(100dvh - 260px);\n  object-fit: contain;\n}\n.wc-picture small {\n  padding: 16px;\n}\n.wc-root .wc-heading {\n  margin-bottom: 12px;\n}\n.wc-root .wc-heading button {\n  transition: transform 0.15s;\n}\n.wc-root .wc-ai {\n  color: var(--accent);\n  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));\n}\n.wc-tabs {\n  display: flex;\n  gap: 24px;\n  margin-bottom: 20px;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-tabs button {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  color: var(--muted);\n  padding: 10px 2px 12px;\n}\n.wc-root .wc-tabs [aria-selected='true'] {\n  box-shadow: inset 0 -2px var(--accent);\n  color: var(--accent);\n  font-weight: 600;\n}\n/* 两栏能并排时额外宽度优先给结果；不足时专题栏独占一行，按可用宽度自动分列。 */\n.wc-library {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0 24px;\n}\n.wc-topic-rail {\n  flex: 1 1 184px;\n}\n.wc-topics {\n  border-right: 1px solid var(--line);\n  padding-right: 16px;\n}\n.wc-topics > .wc-row {\n  margin-bottom: 10px;\n  padding-left: 8px;\n}\n.wc-topic-list {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));\n  gap: 4px;\n}\n.wc-root .wc-topic-list button {\n  border: none;\n  justify-content: space-between;\n  padding: 9px 10px;\n}\n.wc-topic-list span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-root .wc-topic-list [aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-topic-title {\n  margin-bottom: 14px;\n  overflow-wrap: anywhere;\n}\n.wc-info {\n  flex: 999 1 570px;\n}\n.wc-root .wc-insight {\n  display: grid;\n  text-align: left;\n  justify-content: stretch;\n  gap: 7px;\n  white-space: normal;\n  padding: 17px 10px;\n  width: 100%;\n  border: 0;\n  border-top: 1px solid var(--line);\n  border-radius: 0;\n  font-weight: 400;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-insight:enabled:hover {\n  border-color: var(--line);\n}\n.wc-insight strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-pick {\n  display: flex;\n  align-items: flex-start;\n  border-top: 1px solid var(--line);\n}\n.wc-pick > label {\n  padding: 22px 4px;\n  cursor: pointer;\n  display: flex;\n}\n.wc-root .wc-pick > .wc-insight {\n  border-top: 0;\n  flex: 1;\n}\n.wc-pick:has(:checked) {\n  background: var(--tint);\n}\n.wc-sync-bar {\n  padding: 8px 0;\n  gap: 6px;\n  font-size: 13px;\n}\n.wc-sync-bar .wc-check {\n  margin-right: auto;\n}\n.wc-root .wc-tools select {\n  width: auto;\n  max-width: 155px;\n  min-height: 32px;\n  padding: 5px 9px;\n}\n.wc-tools {\n  font-size: 13px;\n  margin: 6px 0 10px;\n}\n.wc-toggle {\n  display: flex;\n  padding: 3px;\n  background: var(--soft);\n  border-radius: 8px;\n}\n.wc-root .wc-toggle button {\n  background: transparent;\n  border: 0;\n  min-height: 28px;\n  padding: 4px 11px;\n  color: var(--muted);\n  border-radius: 6px;\n}\n.wc-root .wc-toggle [aria-pressed='true'] {\n  background: var(--bg);\n  color: var(--accent);\n  box-shadow: 0 1px 3px #0002;\n}\n.wc-root .wc-star {\n  color: var(--muted);\n  font-size: 21px;\n  padding: 2px 6px;\n  border: 0;\n  background: none;\n}\n.wc-root .wc-star[aria-pressed='true'] {\n  color: #d9930b;\n}\n.wc-pick > .wc-star {\n  margin-top: 10px;\n}\n.wc-tags .wc-tag {\n  color: var(--accent);\n  background: var(--tint);\n  overflow-wrap: anywhere;\n}\n.wc-grid {\n  max-width: 100%;\n  isolation: isolate;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 9px;\n}\n.wc-grid table {\n  table-layout: fixed;\n  border-spacing: 0;\n  width: 100%;\n  font-size: 13px;\n}\n.wc-grid :is(th, td) {\n  padding: 9px 12px;\n  text-align: left;\n  border-bottom: 1px solid var(--line);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-grid th {\n  background: var(--soft);\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  font-weight: 550;\n}\n.wc-column-name {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n/* 多留一点可拖拽区域，竖线本身保持纤细。 */\n.wc-resize {\n  position: absolute;\n  inset: 0 0 0 auto;\n  width: 12px;\n  cursor: col-resize;\n  touch-action: none;\n  user-select: none;\n}\n.wc-resize::before {\n  content: '';\n  position: absolute;\n  inset: 22% 4px 22% auto;\n  width: 1px;\n  background: var(--edge);\n}\n.wc-resize:is(:hover, :focus-visible, :active)::before {\n  width: 3px;\n  background: var(--accent);\n  inset-block: 0;\n}\n.wc-grid[data-pin] :is(td, th):first-child {\n  left: 0;\n  position: sticky;\n  border-right: 1px solid var(--line);\n}\n.wc-grid td:first-child {\n  background: var(--bg);\n  z-index: 1;\n}\n.wc-grid th:first-child {\n  z-index: 3;\n}\n.wc-grid tbody tr:hover td,\n.wc-grid tr:has(:checked) td {\n  background: var(--tint);\n}\n.wc-grid .wc-bar {\n  gap: 5px;\n}\n.wc-grid .wc-star {\n  flex: none;\n}\n.wc-root .wc-grid .wc-link {\n  display: block;\n  flex: 1;\n  text-align: left;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  line-height: 1.55;\n}\n.wc-compare {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));\n  gap: 12px;\n}\n.wc-compare section {\n  align-content: start;\n  overflow-wrap: anywhere;\n  padding: 12px;\n  border: 1px solid var(--edge);\n  border-radius: 10px;\n}\n.wc-compare section.wc-main {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-compare p,\n.wc-compare small {\n  white-space: pre-wrap;\n}\n.wc-facts dd {\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-sync-bar button:disabled {\n  color: var(--muted);\n  border-color: var(--line);\n}\n.wc-root .wc-sync-bar .wc-link:disabled {\n  border: none;\n}\n.wc-destinations {\n  display: grid;\n  gap: 10px;\n}\n.wc-destination {\n  padding: 12px;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  display: grid;\n  gap: 8px;\n}\n.wc-destination-logo {\n  display: block;\n  flex: none;\n  object-fit: contain;\n}\n.wc-destination:has(:checked) {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-destination small {\n  font-size: 12px;\n}\n.wc-sync-preview {\n  overflow: auto;\n  max-height: 230px;\n}\n.wc-sync-preview details {\n  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-sync-preview summary {\n  cursor: pointer;\n  font-weight: 550;\n}\n.wc-sync-preview pre {\n  background: var(--soft);\n  padding: 10px;\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-excerpt {\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n}\n.wc-tags {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.wc-tags:empty {\n  display: none;\n}\n.wc-tags span {\n  padding: 3px 8px;\n  border-radius: 5px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.wc-notice progress {\n  width: 100%;\n  height: 5px;\n  accent-color: var(--accent);\n}\n.wc-notice span {\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-field-row select {\n  width: 100px;\n  flex: none;\n}\n.wc-root .wc-add-field {\n  border-style: dashed;\n  color: var(--accent);\n}\n.wc-root .wc-danger-link {\n  margin-right: auto;\n  color: var(--danger);\n}\n.wc-root .wc-invalid {\n  color: var(--danger);\n}\n.wc-groups {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-height: 130px;\n  overflow: auto;\n}\n.wc-groups label,\n.wc-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  cursor: pointer;\n}\n.wc-groups label {\n  padding: 6px 10px;\n  border-radius: 7px;\n  background: var(--soft);\n  font-size: 13px;\n}\n.wc-groups label:has(:checked) {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-root input[type='checkbox'] {\n  width: 15px;\n  height: 15px;\n  min-height: 0;\n  flex: none;\n  padding: 0;\n  margin: 0;\n  appearance: auto;\n  accent-color: var(--accent);\n}\n.wc-root .wc-field .wc-range .wc-actions {\n  margin: 0;\n}\n.wc-estimate {\n  display: grid;\n  gap: 5px;\n  background: var(--soft);\n  padding: 12px;\n  border-radius: 10px;\n}\n.wc-web-list {\n  max-height: 175px;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n}\n.wc-web-list > * {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 10px 12px;\n  font-size: 13px;\n}\n.wc-web-list > * + * {\n  border-top: 1px solid var(--line);\n}\n.wc-web-list label {\n  cursor: pointer;\n}\n.wc-web-list label:has(:checked) {\n  background: var(--tint);\n}\n.wc-web-list input[type='checkbox'] {\n  margin-top: 3px;\n}\n.wc-web-list span,\n.wc-web-list small {\n  display: block;\n  overflow-wrap: anywhere;\n}\n.wc-web-list small {\n  font-size: 12px;\n  font-weight: 400;\n  direction: ltr;\n  unicode-bidi: isolate;\n}\n.wc-source details {\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-source summary {\n  cursor: pointer;\n  color: var(--accent);\n}\n.wc-web-status {\n  display: block;\n  margin-top: 2px;\n}\n.wc-root dialog.wc-drawer {\n  margin: 0 0 0 auto;\n  border-radius: 0;\n  width: min(480px, 100vw);\n  height: 100dvh;\n  max-height: 100dvh;\n}\n.wc-drawer .wc-modal-body {\n  flex: 1;\n}\n.wc-drawer h2 {\n  overflow-wrap: anywhere;\n}\n.wc-facts {\n  display: grid;\n  grid-template-columns: minmax(70px, 26%) 1fr;\n  margin: 0;\n  border-block: 1px solid var(--line);\n  padding: 16px 0;\n  gap: 12px;\n}\n.wc-facts dt {\n  color: var(--muted);\n}\n.wc-facts dd {\n  margin: 0;\n  white-space: pre-wrap;\n}\n.wc-source {\n  padding: 10px 12px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n.wc-cited {\n  background: var(--tint);\n  border-left: 3px solid var(--accent);\n}\n/* 顶栏与筛选区分别吸顶，模型任务提示可随列表滚走。短窗口保留足够的阅读空间。 */\n.wc-top,\n.wc-filters {\n  position: sticky;\n  background: var(--bg);\n  isolation: isolate;\n  display: flow-root;\n}\n.wc-top {\n  top: 0;\n  z-index: 6;\n  padding-top: calc(var(--dsh-frame-top-clearance, 0px) + 20px);\n}\n.wc-top .wc-tabs {\n  margin-bottom: 0;\n}\n.wc-filters {\n  top: var(--wc-head, 0px);\n  z-index: 5;\n  padding: 16px 0 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-filters .wc-search {\n  margin-bottom: 12px;\n}\n.wc-filters .wc-tools {\n  margin-bottom: 4px;\n}\n.wc-filters + .wc-pick {\n  border-top: 0;\n}\n.wc-top + .wc-notice,\n.wc-filters + .wc-notice {\n  margin: 12px 0 0;\n}\n.wc-root {\n  scroll-padding-top: calc(var(--wc-head, 0px) + var(--wc-filter-height, 0px) + 8px);\n  scroll-padding-bottom: 70px;\n}\n.wc-filters.wc-flow {\n  position: relative;\n  top: auto;\n}\n.wc-topics {\n  position: sticky;\n  top: var(--wc-head, 0px);\n  align-self: start;\n  max-height: calc(100dvh - var(--wc-head, 0px));\n  overflow: auto;\n  padding-top: 16px;\n}\n.wc-root .wc-grid {\n  max-height: max(200px, calc(100dvh - var(--wc-head, 0px) - var(--wc-filter-height, 0px) - 90px));\n}\n/* 原生选择菜单保留键盘操作；统一绘制箭头，给长标签和箭头分别预留空间。 */\n.wc-root :is(.wc-wrap, .wc-modal-body) select {\n  appearance: none;\n  -webkit-appearance: none;\n  padding-right: 34px;\n  text-overflow: ellipsis;\n  background-image:\n    linear-gradient(45deg, transparent 43%, var(--muted) 44% 62%, transparent 63%),\n    linear-gradient(135deg, transparent 43%, var(--muted) 44% 62%, transparent 63%);\n  background-position:\n    right 17px center,\n    right 12px center;\n  background-size: 6px 6px;\n  background-repeat: no-repeat;\n}\n/* 输入和操作按钮按内容自然换行，短窗口留出滚动区。 */\n.wc-root .wc-modal-body,\n.wc-root .wc-modal-head,\n.wc-root .wc-modal-foot {\n  padding-inline: clamp(12px, 4%, 22px);\n}\n.wc-root .wc-modal-foot,\n.wc-heading .wc-row {\n  gap: clamp(4px, 1.2%, 10px);\n}\n.wc-root .wc-modal-foot button,\n.wc-root .wc-modal-body .wc-bar button {\n  padding-inline: clamp(6px, 2.5%, 13px);\n}\n.wc-root .wc-modal-foot .wc-undo {\n  margin-right: auto;\n}\n.wc-root .wc-tools .wc-toggle {\n  margin-left: auto;\n}\n/* 引导沿用宿主主题，窄窗口下优先保留步骤和主操作。 */\n.wc-guide {\n  display: grid;\n  gap: 14px;\n  line-height: 1.75;\n}\n.wc-guide-progress {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.wc-guide-progress span {\n  flex: 1;\n  height: 4px;\n  border-radius: 4px;\n  background: var(--line);\n}\n.wc-guide-progress span[data-filled='true'] {\n  background: var(--accent);\n}\n.wc-guide-progress small {\n  margin-left: 8px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-guide h3 {\n  font-size: 18px;\n  line-height: 1.4;\n  flex-wrap: nowrap;\n}\n.wc-guide h3 svg {\n  color: var(--accent);\n}\n.wc-guide-example {\n  padding: 12px 15px;\n  background: var(--tint);\n  border-radius: 10px;\n}\n.wc-guide-skip {\n  margin-right: auto;\n}\n";
+  var styles_default = ".wc-root {\n  --bg: var(--dsw-alias-bg-base, #fff);\n  --ink: var(--dsw-alias-label-primary, #1f252c);\n  --muted: var(--dsw-alias-label-secondary, #626b7a);\n  --line: var(--dsw-alias-border-l1, #e7e9ed);\n  --edge: var(--dsw-alias-border-l2, #d5d9e0);\n  --accent: var(--dsw-alias-brand-primary, #3069da);\n  --soft: color-mix(in srgb, var(--ink) 4%, var(--bg));\n  --tint: color-mix(in srgb, var(--accent) 9%, var(--bg));\n  --danger: var(--dsw-alias-state-error-primary, #c43d42);\n  width: 100%;\n  flex: 1 1 auto;\n  height: 100%;\n  min-width: 0;\n  overflow: auto;\n  background: var(--bg);\n  color: var(--ink);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.55;\n  scrollbar-gutter: stable;\n}\n.wc-root * {\n  box-sizing: border-box;\n  min-width: 0;\n}\n.wc-root :is(h1, h2, h3, p, pre) {\n  margin: 0;\n}\n.wc-root h1 {\n  font-size: 22px;\n  line-height: 1.4;\n  letter-spacing: -0.5px;\n  font-weight: 650;\n}\n.wc-root h2 {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-root h3 {\n  font-size: 14px;\n  font-weight: 600;\n}\n.wc-root :is(p, pre, strong, small) {\n  overflow-wrap: anywhere;\n}\n.wc-root pre {\n  white-space: pre-wrap;\n  font: inherit;\n  line-height: 1.8;\n  user-select: text;\n}\n.wc-root small,\n.wc-sub {\n  font-size: 13px;\n  color: var(--muted);\n}\n.wc-wrap {\n  /* 顶栏已通过宿主顶部安全区避让窗口按钮，内容区始终使用面板实际宽度。 */\n  width: 100%;\n  padding: 0 clamp(12px, 2.5%, 32px) 24px;\n}\n.wc-root :is(button, input, select, textarea) {\n  background: var(--bg);\n  border: 1px solid var(--edge);\n  border-radius: 9px;\n  padding: 8px 11px;\n  min-height: 36px;\n  color: var(--ink);\n  font: inherit;\n  line-height: 1.4;\n}\n.wc-root :is(input, select, textarea) {\n  width: 100%;\n  caret-color: var(--accent);\n}\n.wc-root textarea {\n  resize: vertical;\n  min-height: 92px;\n  line-height: 1.65;\n  display: block;\n}\n.wc-root input::placeholder,\n.wc-root textarea::placeholder {\n  color: var(--muted);\n  opacity: 0.85;\n}\n.wc-root button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 7px 13px;\n  cursor: pointer;\n  white-space: nowrap;\n  font-weight: 500;\n  transition:\n    background 0.15s,\n    transform 0.15s,\n    border-color 0.15s;\n}\n.wc-root button:enabled:hover {\n  background: var(--soft);\n  border-color: var(--muted);\n}\n.wc-root button:enabled:active {\n  transform: scale(0.98);\n}\n.wc-root :disabled {\n  opacity: 0.52;\n  cursor: default;\n}\n.wc-root :focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.wc-root svg {\n  flex: none;\n}\n.wc-root .wc-primary {\n  color: #fff;\n  background: var(--accent);\n  border-color: transparent;\n}\n.wc-root .wc-primary:enabled:hover {\n  background: color-mix(in srgb, var(--accent), black 12%);\n  border-color: transparent;\n}\n.wc-root .wc-quiet {\n  background: transparent;\n  border-color: transparent;\n  color: var(--muted);\n  padding-inline: 8px;\n}\n.wc-root .wc-quiet:enabled:hover {\n  border-color: transparent;\n  color: var(--ink);\n}\n.wc-row,\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-bar,\n.wc-nav,\n.wc-search {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-row {\n  flex-wrap: wrap;\n}\n.wc-heading,\n.wc-between,\n.wc-nav {\n  justify-content: space-between;\n}\n.wc-grow {\n  flex: 1;\n}\n.wc-root .wc-search {\n  flex-wrap: wrap;\n}\n.wc-search > select {\n  flex: 1 1 clamp(150px, 22%, 220px);\n}\n.wc-search-input {\n  flex: 100 1 320px;\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  gap: 10px;\n}\n.wc-search > .wc-range {\n  flex-basis: 100%;\n}\n.wc-search label {\n  position: relative;\n}\n.wc-search label svg {\n  position: absolute;\n  left: 12px;\n  top: 50%;\n  transform: translateY(-50%);\n  color: var(--muted);\n}\n.wc-root .wc-search input[type='search'] {\n  padding-left: 36px;\n}\n.wc-range {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  color: var(--muted);\n}\n.wc-dates {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 1fr auto 1fr;\n  gap: 8px;\n  width: min(100%, 330px);\n}\n.wc-root .wc-dates input {\n  padding: 6px 8px;\n  min-height: 36px;\n  font-size: 13px;\n  color-scheme: inherit;\n}\n.wc-root .wc-range .wc-link[aria-pressed='true'],\n.wc-root .wc-nav [aria-current='page'] {\n  background: var(--tint);\n  color: var(--accent);\n  font-weight: 600;\n}\n.wc-range .wc-actions {\n  gap: 4px;\n}\n.wc-root .wc-range .wc-link {\n  padding-inline: 10px;\n  color: var(--muted);\n}\n.wc-nav {\n  position: sticky;\n  bottom: 0;\n  background: var(--bg);\n  border-top: 1px solid var(--line);\n  padding: 12px 0;\n  flex-wrap: wrap;\n  z-index: 1;\n  font-size: 13px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-nav select {\n  width: auto;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-nav .wc-bar {\n  flex-wrap: wrap;\n  gap: 4px;\n}\n.wc-root .wc-nav button {\n  min-width: 32px;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-root .wc-nav .wc-number {\n  border-color: transparent;\n}\n\n.wc-root .wc-link {\n  border: none;\n  min-height: 28px;\n  font-size: 13px;\n  color: var(--accent);\n  padding: 3px 6px;\n  background: transparent;\n}\n.wc-root mark {\n  background: color-mix(in srgb, #f6c743 36%, transparent);\n  color: inherit;\n}\n.wc-empty {\n  display: grid;\n  justify-items: center;\n  text-align: center;\n  gap: 8px;\n  padding: clamp(44px, 12vh, 120px) 0;\n}\n.wc-empty > svg {\n  padding: 13px;\n  border-radius: 17px;\n  background: var(--tint);\n  color: var(--accent);\n  margin-bottom: 8px;\n}\n.wc-empty .wc-actions {\n  margin-top: 12px;\n}\n.wc-center {\n  text-align: center;\n  margin-top: 20px;\n}\n\n.wc-root dialog {\n  position: fixed;\n  inset: 0;\n  margin: auto;\n  width: min(440px, calc(100vw - 32px));\n  max-width: none;\n  max-height: 80dvh;\n  padding: 0;\n  border: 1px solid var(--line);\n  border-radius: 16px;\n  color: var(--ink);\n  background: var(--bg);\n  box-shadow: 0 18px 64px #0003;\n  font: inherit;\n  overflow: hidden;\n}\n.wc-root dialog[open] {\n  display: flex;\n  flex-direction: column;\n}\n.wc-root dialog::backdrop {\n  background: #10152260;\n}\n.wc-modal-head {\n  padding: 20px 22px 12px;\n}\n.wc-modal-body {\n  padding: 4px 22px;\n  overflow: auto;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  user-select: text;\n}\n.wc-modal-foot {\n  justify-content: flex-end;\n  padding: 18px 22px 20px;\n}\n.wc-modal-head h2 svg {\n  color: var(--accent);\n}\n.wc-modal-head.wc-alert h2 svg {\n  color: var(--danger);\n}\n.wc-heading h1 {\n  margin-right: 4px;\n}\n.wc-root .wc-search {\n  margin-bottom: 20px;\n}\n.wc-root dialog {\n  width: min(500px, calc(100vw - 32px));\n  max-height: calc(100dvh - 36px);\n  white-space: normal;\n}\n.wc-root dialog[role='alertdialog'] {\n  width: min(390px, calc(100vw - 32px));\n}\n.wc-root .wc-modal-body {\n  white-space: normal;\n  padding-block: 6px;\n}\n.wc-root .wc-modal-head button {\n  min-height: 28px;\n  padding: 4px;\n}\n.wc-root .wc-modal-foot {\n  border-top: 1px solid var(--line);\n  margin-top: 16px;\n  padding-block: 16px;\n}\n.wc-fields {\n  display: grid;\n  gap: 20px;\n}\n.wc-field {\n  display: grid;\n  gap: 8px;\n}\n.wc-field label,\n.wc-field strong {\n  font-weight: 550;\n}\n.wc-required {\n  color: var(--danger);\n  margin-left: 4px;\n}\n.wc-root .wc-drop {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  width: 100%;\n  padding: 22px 12px;\n  min-height: 140px;\n  border: 1px dashed var(--edge);\n  border-radius: 12px;\n  background: var(--soft);\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n.wc-drop > svg,\n.wc-drop span,\n.wc-root .wc-day svg {\n  color: var(--accent);\n}\n.wc-drop > svg {\n  margin-bottom: 6px;\n}\n.wc-drop span {\n  font-size: 13px;\n}\n.wc-root .wc-drop:is(:hover:enabled, .wc-over) {\n  background: var(--tint);\n  border-color: var(--accent);\n}\n.wc-root .wc-new {\n  display: grid;\n  gap: 8px;\n  border-left: 2px solid var(--accent);\n  padding: 2px 0 2px 14px;\n  margin: 4px 0;\n}\n.wc-new .wc-row {\n  justify-content: flex-end;\n}\n.wc-new small {\n  margin-bottom: 4px;\n}\n.wc-notice {\n  background: var(--tint);\n  color: var(--ink);\n  padding: 9px 12px;\n  border-radius: 10px;\n  margin: 0 0 18px;\n  font-size: 13px;\n}\n.wc-notice > .wc-quiet {\n  min-height: 28px;\n  padding: 3px;\n}\n.wc-notice > svg {\n  color: var(--accent);\n}\n.wc-day {\n  padding: 11px 0;\n  color: var(--muted);\n  font-weight: 500;\n  font-size: 13px;\n  border-bottom: 1px solid var(--line);\n  font-variant-numeric: tabular-nums;\n}\n.wc-item {\n  display: flex;\n  gap: 13px;\n  align-items: flex-start;\n  padding: 17px 4px;\n}\n.wc-item + .wc-item {\n  border-top: 1px solid var(--line);\n}\n.wc-item .wc-meta {\n  gap: 4px 12px;\n  font-size: 13px;\n  color: var(--muted);\n  margin-bottom: 5px;\n}\n.wc-meta strong {\n  font-size: 14px;\n  color: var(--ink);\n  font-weight: 600;\n}\n.wc-item time {\n  margin-left: auto;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-item .wc-link {\n  min-height: 24px;\n  padding: 0 4px;\n  color: var(--muted);\n}\n.wc-root .wc-item .wc-link:enabled:hover {\n  color: var(--danger);\n  background: color-mix(in srgb, var(--danger) 8%, transparent);\n}\n.wc-root .wc-avatar {\n  display: grid;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  flex: none;\n  border-radius: 11px;\n  color: var(--accent);\n  background: var(--tint);\n  font-weight: 600;\n  font-size: 15px;\n}\n.wc-root .wc-danger {\n  color: #fff;\n  background: var(--danger);\n  border-color: transparent;\n}\n.wc-root .wc-danger:enabled:hover {\n  background: color-mix(in srgb, var(--danger), black 12%);\n  border-color: transparent;\n}\n.wc-preview {\n  margin-top: 12px;\n  padding: 12px;\n  background: var(--soft);\n  border-radius: 10px;\n}\n.wc-preview pre {\n  margin-top: 6px;\n  max-height: 8em;\n  overflow: auto;\n}\n.wc-preview .wc-picture img {\n  max-height: 150px;\n}\n.wc-root .wc-modal-body .wc-actions {\n  margin-top: 14px;\n}\n.wc-root .wc-photo {\n  display: block;\n  border: 0;\n  background: var(--soft);\n  padding: 0;\n  border-radius: 9px;\n  overflow: hidden;\n  cursor: zoom-in;\n  width: fit-content;\n  max-width: min(260px, 100%);\n  margin-top: 8px;\n  white-space: normal;\n}\n.wc-photo img {\n  display: block;\n  max-width: 100%;\n  max-height: 185px;\n  object-fit: contain;\n}\n.wc-photo small {\n  display: block;\n  padding: 14px;\n}\n.wc-root dialog.wc-image-dialog {\n  width: min(900px, calc(100vw - 32px));\n}\n.wc-picture {\n  margin-top: 12px;\n  display: grid;\n  justify-items: center;\n  align-items: center;\n  background: var(--soft);\n  border-radius: 10px;\n  overflow: hidden;\n  min-height: 110px;\n}\n.wc-picture img {\n  display: block;\n  max-width: 100%;\n  max-height: calc(100dvh - 260px);\n  object-fit: contain;\n}\n.wc-picture small {\n  padding: 16px;\n}\n.wc-root .wc-heading {\n  margin-bottom: 12px;\n}\n.wc-root .wc-heading button {\n  transition: transform 0.15s;\n}\n.wc-root .wc-ai {\n  color: var(--accent);\n  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));\n}\n.wc-tabs {\n  display: flex;\n  gap: 24px;\n  margin-bottom: 20px;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-tabs button {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  color: var(--muted);\n  padding: 10px 2px 12px;\n}\n.wc-root .wc-tabs [aria-selected='true'] {\n  box-shadow: inset 0 -2px var(--accent);\n  color: var(--accent);\n  font-weight: 600;\n}\n/* 两栏能并排时额外宽度优先给结果；不足时专题栏独占一行，按可用宽度自动分列。 */\n.wc-library {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 0 24px;\n}\n.wc-topic-rail {\n  flex: 1 1 184px;\n}\n.wc-topics {\n  border-right: 1px solid var(--line);\n  padding-right: 16px;\n}\n.wc-topics > .wc-row {\n  margin-bottom: 10px;\n  padding-left: 8px;\n}\n.wc-topic-list {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));\n  gap: 4px;\n}\n.wc-root .wc-topic-list button {\n  border: none;\n  justify-content: space-between;\n  padding: 9px 10px;\n}\n.wc-topic-list span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-root .wc-topic-list [aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-topic-title {\n  margin-bottom: 14px;\n  overflow-wrap: anywhere;\n}\n.wc-info {\n  flex: 999 1 570px;\n}\n.wc-root .wc-insight {\n  display: grid;\n  text-align: left;\n  justify-content: stretch;\n  gap: 7px;\n  white-space: normal;\n  padding: 17px 10px;\n  width: 100%;\n  border: 0;\n  border-top: 1px solid var(--line);\n  border-radius: 0;\n  font-weight: 400;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-insight:enabled:hover {\n  border-color: var(--line);\n}\n.wc-insight strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-pick {\n  display: flex;\n  align-items: flex-start;\n  border-top: 1px solid var(--line);\n}\n.wc-pick > label {\n  padding: 22px 4px;\n  cursor: pointer;\n  display: flex;\n}\n.wc-root .wc-pick > .wc-insight {\n  border-top: 0;\n  flex: 1;\n}\n.wc-pick:has(:checked) {\n  background: var(--tint);\n}\n.wc-sync-bar {\n  padding: 8px 0;\n  gap: 6px;\n  font-size: 13px;\n}\n.wc-sync-bar .wc-check {\n  margin-right: auto;\n}\n.wc-root .wc-tools select {\n  width: auto;\n  max-width: 155px;\n  min-height: 32px;\n  padding: 5px 9px;\n}\n.wc-tools {\n  font-size: 13px;\n  margin: 6px 0 10px;\n}\n.wc-toggle {\n  display: flex;\n  padding: 3px;\n  background: var(--soft);\n  border-radius: 8px;\n}\n.wc-root .wc-toggle button {\n  background: transparent;\n  border: 0;\n  min-height: 28px;\n  padding: 4px 11px;\n  color: var(--muted);\n  border-radius: 6px;\n}\n.wc-root .wc-toggle [aria-pressed='true'] {\n  background: var(--bg);\n  color: var(--accent);\n  box-shadow: 0 1px 3px #0002;\n}\n.wc-root .wc-star {\n  color: var(--muted);\n  font-size: 21px;\n  padding: 2px 6px;\n  border: 0;\n  background: none;\n}\n.wc-root .wc-star[aria-pressed='true'] {\n  color: #d9930b;\n}\n.wc-pick > .wc-star {\n  margin-top: 10px;\n}\n.wc-tags .wc-tag {\n  color: var(--accent);\n  background: var(--tint);\n  overflow-wrap: anywhere;\n}\n.wc-grid {\n  max-width: 100%;\n  isolation: isolate;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 9px;\n}\n.wc-grid table {\n  table-layout: fixed;\n  border-spacing: 0;\n  width: 100%;\n  font-size: 13px;\n}\n.wc-grid :is(th, td) {\n  padding: 9px 12px;\n  text-align: left;\n  border-bottom: 1px solid var(--line);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-grid th {\n  background: var(--soft);\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  font-weight: 550;\n}\n.wc-column-name {\n  display: block;\n  text-overflow: ellipsis;\n  overflow: hidden;\n}\n/* 多留一点可拖拽区域，竖线本身保持纤细。 */\n.wc-resize {\n  position: absolute;\n  inset: 0 0 0 auto;\n  width: 12px;\n  cursor: col-resize;\n  touch-action: none;\n  user-select: none;\n}\n.wc-resize::before {\n  content: '';\n  position: absolute;\n  inset: 22% 4px 22% auto;\n  width: 1px;\n  background: var(--edge);\n}\n.wc-resize:is(:hover, :focus-visible, :active)::before {\n  width: 3px;\n  background: var(--accent);\n  inset-block: 0;\n}\n.wc-grid[data-pin] :is(td, th):first-child {\n  left: 0;\n  position: sticky;\n  border-right: 1px solid var(--line);\n}\n.wc-grid td:first-child {\n  background: var(--bg);\n  z-index: 1;\n}\n.wc-grid th:first-child {\n  z-index: 3;\n}\n.wc-grid tbody tr:hover td,\n.wc-grid tr:has(:checked) td {\n  background: var(--tint);\n}\n.wc-grid .wc-bar {\n  gap: 5px;\n}\n.wc-grid .wc-star {\n  flex: none;\n}\n.wc-root .wc-grid .wc-link {\n  display: block;\n  flex: 1;\n  text-align: left;\n  white-space: normal;\n  overflow-wrap: anywhere;\n  line-height: 1.55;\n}\n.wc-compare {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));\n  gap: 12px;\n}\n.wc-compare section {\n  align-content: start;\n  overflow-wrap: anywhere;\n  padding: 12px;\n  border: 1px solid var(--edge);\n  border-radius: 10px;\n}\n.wc-compare section.wc-main {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-compare p,\n.wc-compare small {\n  white-space: pre-wrap;\n}\n.wc-facts dd {\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-sync-bar button:disabled {\n  color: var(--muted);\n  border-color: var(--line);\n}\n.wc-root .wc-sync-bar .wc-link:disabled {\n  border: none;\n}\n.wc-destinations {\n  display: grid;\n  gap: 10px;\n}\n.wc-destination {\n  padding: 12px;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  display: grid;\n  gap: 8px;\n}\n.wc-destination-logo {\n  display: block;\n  flex: none;\n  object-fit: contain;\n}\n.wc-destination:has(:checked) {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-destination small {\n  font-size: 12px;\n}\n.wc-sync-preview {\n  overflow: auto;\n  max-height: 230px;\n}\n.wc-sync-preview details {\n  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-sync-preview summary {\n  cursor: pointer;\n  font-weight: 550;\n}\n.wc-sync-preview pre {\n  background: var(--soft);\n  padding: 10px;\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-excerpt {\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n}\n.wc-tags {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.wc-tags:empty {\n  display: none;\n}\n.wc-tags span {\n  padding: 3px 8px;\n  border-radius: 5px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.wc-notice progress {\n  width: 100%;\n  height: 5px;\n  accent-color: var(--accent);\n}\n.wc-notice span {\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-field-row select {\n  width: 100px;\n  flex: none;\n}\n.wc-root .wc-add-field {\n  border-style: dashed;\n  color: var(--accent);\n}\n.wc-root .wc-danger-link {\n  margin-right: auto;\n  color: var(--danger);\n}\n.wc-root .wc-invalid {\n  color: var(--danger);\n}\n.wc-groups {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-height: 130px;\n  overflow: auto;\n}\n.wc-groups label,\n.wc-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  cursor: pointer;\n}\n.wc-groups label {\n  padding: 6px 10px;\n  border-radius: 7px;\n  background: var(--soft);\n  font-size: 13px;\n}\n.wc-groups label:has(:checked) {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-root input[type='checkbox'] {\n  width: 15px;\n  height: 15px;\n  min-height: 0;\n  flex: none;\n  padding: 0;\n  margin: 0;\n  appearance: auto;\n  accent-color: var(--accent);\n}\n.wc-root .wc-field .wc-range .wc-actions {\n  margin: 0;\n}\n.wc-estimate {\n  display: grid;\n  gap: 5px;\n  background: var(--soft);\n  padding: 12px;\n  border-radius: 10px;\n}\n.wc-web-list {\n  max-height: 175px;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n}\n.wc-web-list > * {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 10px 12px;\n  font-size: 13px;\n}\n.wc-web-list > * + * {\n  border-top: 1px solid var(--line);\n}\n.wc-web-list label {\n  cursor: pointer;\n}\n.wc-web-list label:has(:checked) {\n  background: var(--tint);\n}\n.wc-web-list input[type='checkbox'] {\n  margin-top: 3px;\n}\n.wc-web-list span,\n.wc-web-list small {\n  display: block;\n  overflow-wrap: anywhere;\n}\n.wc-web-list small {\n  font-size: 12px;\n  font-weight: 400;\n  direction: ltr;\n  unicode-bidi: isolate;\n}\n.wc-source details {\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-source summary {\n  cursor: pointer;\n  color: var(--accent);\n}\n.wc-web-status {\n  display: block;\n  margin-top: 2px;\n}\n.wc-root dialog.wc-drawer {\n  margin: 0 0 0 auto;\n  border-radius: 0;\n  width: min(480px, 100vw);\n  height: 100dvh;\n  max-height: 100dvh;\n}\n.wc-drawer .wc-modal-body {\n  flex: 1;\n}\n.wc-drawer h2 {\n  overflow-wrap: anywhere;\n}\n.wc-facts {\n  display: grid;\n  grid-template-columns: minmax(70px, 26%) 1fr;\n  margin: 0;\n  border-block: 1px solid var(--line);\n  padding: 16px 0;\n  gap: 12px;\n}\n.wc-facts dt {\n  color: var(--muted);\n}\n.wc-facts dd {\n  margin: 0;\n  white-space: pre-wrap;\n}\n.wc-source {\n  padding: 10px 12px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n.wc-cited {\n  background: var(--tint);\n  border-left: 3px solid var(--accent);\n}\n/* 顶栏与筛选区分别吸顶，模型任务提示可随列表滚走。短窗口保留足够的阅读空间。 */\n.wc-top,\n.wc-filters {\n  position: sticky;\n  background: var(--bg);\n  isolation: isolate;\n  display: flow-root;\n}\n.wc-top {\n  top: 0;\n  z-index: 6;\n  padding-top: calc(var(--dsh-frame-top-clearance, 0px) + 20px);\n}\n.wc-top .wc-tabs {\n  margin-bottom: 0;\n}\n.wc-filters {\n  top: var(--wc-head, 0px);\n  z-index: 5;\n  padding: 16px 0 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-filters .wc-search {\n  margin-bottom: 12px;\n}\n.wc-filters .wc-tools {\n  margin-bottom: 4px;\n}\n.wc-filters + .wc-pick {\n  border-top: 0;\n}\n.wc-top + .wc-notice,\n.wc-filters + .wc-notice {\n  margin: 12px 0 0;\n}\n.wc-root {\n  scroll-padding-top: calc(var(--wc-head, 0px) + var(--wc-filter-height, 0px) + 8px);\n  scroll-padding-bottom: 70px;\n}\n.wc-filters.wc-flow {\n  position: relative;\n  top: auto;\n}\n.wc-topics {\n  position: sticky;\n  top: var(--wc-head, 0px);\n  align-self: start;\n  max-height: calc(100dvh - var(--wc-head, 0px));\n  overflow: auto;\n  padding-top: 16px;\n}\n.wc-root .wc-grid {\n  max-height: max(200px, calc(100dvh - var(--wc-head, 0px) - var(--wc-filter-height, 0px) - 90px));\n}\n/* 原生选择菜单保留键盘操作；统一绘制箭头，给长标签和箭头分别预留空间。 */\n.wc-root :is(.wc-wrap, .wc-modal-body) select {\n  appearance: none;\n  -webkit-appearance: none;\n  padding-right: 34px;\n  text-overflow: ellipsis;\n  background-image:\n    linear-gradient(45deg, transparent 43%, var(--muted) 44% 62%, transparent 63%),\n    linear-gradient(135deg, transparent 43%, var(--muted) 44% 62%, transparent 63%);\n  background-position:\n    right 17px center,\n    right 12px center;\n  background-size: 6px 6px;\n  background-repeat: no-repeat;\n}\n/* 输入和操作按钮按内容自然换行，短窗口留出滚动区。 */\n.wc-root .wc-modal-body,\n.wc-root .wc-modal-head,\n.wc-root .wc-modal-foot {\n  padding-inline: clamp(12px, 4%, 22px);\n}\n.wc-root .wc-modal-foot,\n.wc-heading .wc-row {\n  gap: clamp(4px, 1.2%, 10px);\n}\n.wc-root .wc-modal-foot button,\n.wc-root .wc-modal-body .wc-bar button {\n  padding-inline: clamp(6px, 2.5%, 13px);\n}\n.wc-root .wc-modal-foot .wc-undo {\n  margin-right: auto;\n}\n.wc-root .wc-tools .wc-toggle {\n  margin-left: auto;\n}\n/* 引导沿用宿主主题，窄窗口下优先保留步骤和主操作。 */\n.wc-guide {\n  display: grid;\n  gap: 14px;\n  line-height: 1.75;\n}\n.wc-guide-progress {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.wc-guide-progress span {\n  flex: 1;\n  height: 4px;\n  border-radius: 4px;\n  background: var(--line);\n}\n.wc-guide-progress span[data-filled='true'] {\n  background: var(--accent);\n}\n.wc-guide-progress small {\n  margin-left: 8px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-guide h3 {\n  font-size: 18px;\n  line-height: 1.4;\n  flex-wrap: nowrap;\n}\n.wc-guide h3 svg {\n  color: var(--accent);\n}\n.wc-guide-example {\n  padding: 12px 15px;\n  background: var(--tint);\n  border-radius: 10px;\n}\n.wc-guide-skip {\n  margin-right: auto;\n}\n\n/* 附件卡片在消息、信息来源和窄抽屉中共用；操作区空间不足时自然换行。 */\n.wc-file-card,\n.wc-file-pages,\n.wc-file-nav {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n}\n.wc-file-card {\n  max-width: 520px;\n  margin-block: 8px 4px;\n  padding: 12px 14px;\n  border: 1px solid var(--line);\n  border-radius: 12px;\n  background: var(--bg);\n}\n.wc-root .wc-file-main {\n  flex: 1 1 210px;\n  display: flex;\n  align-items: center;\n  justify-content: flex-start;\n  gap: 12px;\n  white-space: normal;\n  text-align: left;\n  padding: 0;\n  border: none;\n  background: none;\n  color: inherit;\n}\n.wc-root button.wc-file-main:hover {\n  color: var(--accent);\n  background: none;\n}\n.wc-file-type {\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: 44px;\n  height: 50px;\n  background: var(--tint);\n  color: var(--accent);\n  border-radius: 7px;\n  font-size: 11px;\n  font-weight: 700;\n}\n.wc-file-type[data-kind='pdf'] {\n  color: var(--danger);\n  background: color-mix(in srgb, var(--danger) 10%, var(--bg));\n}\n.wc-file-type[data-kind='xlsx'] {\n  color: #299969;\n  background: color-mix(in srgb, #299969 10%, var(--bg));\n}\n.wc-file-name {\n  display: grid;\n  gap: 3px;\n  overflow-wrap: anywhere;\n}\n.wc-file-name strong {\n  font-weight: 600;\n}\n.wc-file-pages {\n  color: var(--muted);\n  font-size: 13px;\n}\n.wc-file-nav {\n  gap: 6px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-file-nav:first-child {\n  margin-right: auto;\n}\n.wc-file-view {\n  overflow: auto;\n  max-height: calc(100dvh - 205px);\n  min-height: 120px;\n  background: var(--soft);\n  border-radius: 8px;\n  overscroll-behavior: contain;\n}\n.wc-file-view :is(img, video, audio) {\n  display: block;\n  max-width: none;\n  margin: auto;\n}\n.wc-file-view :is(video, audio, img:not([style])) {\n  max-width: 100%;\n}\n.wc-file-view pre,\n.wc-file-view details {\n  padding: 16px;\n}\n.wc-file-view summary {\n  cursor: pointer;\n  color: var(--accent);\n}\n.wc-root .wc-image-dialog .wc-modal-head h2 {\n  flex: 1;\n  overflow-wrap: anywhere;\n  word-break: break-word;\n}\n.wc-root .wc-image-dialog .wc-modal-head h2 svg {\n  flex: none;\n}\n";
 
   // client/guide.mjs
   var steps = [
@@ -3240,6 +3475,7 @@ var panel = (() => {
               job.name,
               `  ${job.done} / ${job.total} · `,
               running ? count("found", job.found) : taskStats(job),
+              job.files?.total > 0 && h("small", null, " · ", count("fileRead", `${job.files.read} / ${job.files.total}`)),
               job.web?.available > 0 && h(
                 "small",
                 { className: "wc-web-status" },

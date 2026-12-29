@@ -1,5 +1,7 @@
 /** 原始消息列表和按需加载的本地图片。 */
 import { React, h, useEffect, useRef, useState } from './runtime.mjs';
+// 聊天页和信息来源复用同一套本地附件预览。
+import { Attachment } from './attachment.mjs';
 import { highlight } from './ui.mjs';
 function Photo({ row, request, t, open }) {
   const ref = useRef(null);
@@ -84,7 +86,11 @@ function Transcript({ t, items, filter, open, remove, loading, request }) {
             h('time', null, row.stamp.slice(11)),
             h('button', { className: 'wc-link', disabled: loading, onClick: () => remove(row) }, t('remove')),
           ),
-          row.picture ? h(Photo, { row, open, t, request }) : h('pre', null, highlight(row.body, filter.keyword)),
+          row.file
+            ? h(Attachment, { row, t, request, keyword: filter.keyword })
+            : row.picture
+              ? h(Photo, { row, open, t, request })
+              : h('pre', null, highlight(row.body, filter.keyword)),
         ),
       ),
     );

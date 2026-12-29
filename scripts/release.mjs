@@ -10,8 +10,20 @@ const npm = (...args) => execFileSync(process.execPath, [process.env.npm_execpat
 npm('run', 'check');
 npm('test');
 
-// 只带 ZIP 解析所需的纯 JS 依赖和许可，不分发本机编译器、缓存或用户资料。
+// 只带 ZIP 与文档解析所需的运行文件和许可，不分发本机编译器、缓存或用户资料。
 const runtime = [
+  // PDFium 使用本地 WASM，不下载远端脚本，也不需要系统安装 PDF 工具。
+  ...['package.json', 'LICENSE.md', 'THIRD_PARTY_NOTICES.md', 'dist/index.esm.js', 'dist/pdfium.wasm'].map(
+    name => 'node_modules/@hyzyla/pdfium/' + name,
+  ),
+  'node_modules/saxes/package.json',
+  'node_modules/saxes/saxes.js',
+  'node_modules/saxes/README.md',
+  ...globSync([
+    'node_modules/xmlchars/**/*.js',
+    'node_modules/xmlchars/package.json',
+    'node_modules/xmlchars/LICENSE',
+  ]),
   'node_modules/yauzl/index.js',
   'node_modules/yauzl/crc32.js',
   'node_modules/yauzl/fd-slicer.js',

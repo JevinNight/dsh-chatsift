@@ -1,6 +1,6 @@
 {
   "name": "dsh-chatsift",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -54,15 +54,14 @@
     }
   },
   "dependencies": {
+    "@hyzyla/pdfium": "3.0.1",
+    "saxes": "6.0.0",
     "yauzl": "3.4.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
     "prettier": "3.6.2"
   },
-  "bundledDependencies": [
-    "yauzl"
-  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/JevinNight/dsh-chatsift.git"
@@ -70,5 +69,10 @@
   "bugs": {
     "url": "https://github.com/JevinNight/dsh-chatsift/issues"
   },
-  "homepage": "https://github.com/JevinNight/dsh-chatsift#readme"
+  "homepage": "https://github.com/JevinNight/dsh-chatsift#readme",
+  "bundleDependencies": [
+    "yauzl",
+    "@hyzyla/pdfium",
+    "saxes"
+  ]
 }

@@ -2,6 +2,8 @@
 import { React, h, useEffect, useRef, useState } from './runtime.mjs';
 import { icon, Dialog, highlight } from './ui.mjs';
 import { allDates, Pagination, Dates, dateError, dateParams } from './filters.mjs';
+// 聊天页和信息来源复用同一套本地附件预览。
+import { Attachment } from './attachment.mjs';
 import { Photo } from './messages.mjs';
 // 可拖动表头只负责列宽偏好，不参与勾选、打开详情和导出。
 import { ColumnHead, topicWidths } from './columns.mjs';
@@ -492,7 +494,11 @@ function Details({ t, info, onClose, request, remove, fail, sync, toggle, edit, 
                 { key: m.id, className: 'wc-source' + (m.source ? ' wc-cited' : '') },
                 h('small', null, senderOf(m, t), ' · ', m.groupName, ' · ', m.stamp || t('unknown')),
                 !m.deleted &&
-                  (m.picture ? h(Photo, { t, row: m, request, open: setPhoto }) : h('pre', null, m.body)),
+                  (m.file
+                    ? h(Attachment, { row: m, t, request })
+                    : m.picture
+                      ? h(Photo, { t, row: m, request, open: setPhoto })
+                      : h('pre', null, m.body)),
                 m.pages?.map(page =>
                   h(
                     'details',
@@ -820,6 +826,7 @@ function Information({
                         info.stamp || t('unknown'),
                         ' · ',
                         count('sourceCount', info.sources),
+                        info.fileCount > 0 && ' · ' + count('fileCount', info.fileCount),
                         info.posts.length ? ' · ' + count('posts', info.posts.length) : '',
                       ),
                     ),
