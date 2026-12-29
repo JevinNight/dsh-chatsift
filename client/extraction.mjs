@@ -422,6 +422,7 @@ function ExtractDialog({
                             ? t('disclosure') + preview.model
                             : t('noModel'),
                     ),
+                    !!pending && !!preview.model && h('small', null, t('retryHint')),
                   )),
         ),
       ),
@@ -560,6 +561,7 @@ function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
         { className: 'wc-field' },
         h('strong', null, topic.name),
         h('p', null, t('autoHint')),
+        h('small', null, t('retryHint')),
         h(
           'label',
           { className: 'wc-field' },

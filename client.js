@@ -265,7 +265,26 @@ var panel = (() => {
       "Selected message text and surrounding context will be sent to the DSH default model: "
     ],
     noModel: ["请在 DSH 设置中选择默认模型后重试。", "Select a default model in DSH settings first."],
+    retryHint: [
+      "回复格式异常时会自动重试，每批最多额外调用 3 次，单个任务最多 12 次，可能增加模型用量。",
+      "Invalid responses may trigger up to 3 extra calls per batch and 12 per task, increasing model usage."
+    ],
     running: ["提取中", "Extracting"],
+    retrying: ["正在重试 {n} 条消息", "Retrying {n} messages"],
+    retried: ["已自动重试 {n} 次", "Automatic retries: {n}"],
+    partial: ["部分完成", "Partially complete"],
+    taskIssue: ["提取未全部完成", "Extraction incomplete"],
+    savedResults: ["已保存 {n} 条信息", "{n} results saved"],
+    outstanding: ["本次还有 {n} 条消息未完成", "{n} messages unfinished in this task"],
+    resumeTask: [
+      "在「AI 提取」中选择原专题和范围，即可继续处理剩余消息。",
+      "Select the same topic and scope in AI extract to continue."
+    ],
+    resumeRedo: [
+      "本次是重新提取，旧进度已保留。重试时请再次勾选「重新提取全部匹配消息」。",
+      "Earlier progress is retained. Select Reprocess all matches again to retry."
+    ],
+    resumeLinks: ["如需网页内容，请重新勾选并批准链接。", "Select and approve links again to include web text."],
     complete: ["提取完成", "Complete"],
     stopped: ["已停止", "Stopped"],
     failed: ["提取中断", "Interrupted"],
@@ -450,7 +469,7 @@ var panel = (() => {
   }
 
   // lib/protocol.mjs
-  var apiVersion = 14;
+  var apiVersion = 15;
 
   // client/request.mjs
   function createRequest(t) {
@@ -1294,7 +1313,8 @@ var panel = (() => {
                 "small",
                 null,
                 !preview.total ? t("noMatch") : !pending ? t(links.length ? "webRedo" : "noPending") : preview.model ? t("disclosure") + preview.model : t("noModel")
-              )
+              ),
+              !!pending && !!preview.model && h("small", null, t("retryHint"))
             ))
           )
         )
@@ -1424,6 +1444,7 @@ var panel = (() => {
           { className: "wc-field" },
           h("strong", null, topic.name),
           h("p", null, t("autoHint")),
+          h("small", null, t("retryHint")),
           h(
             "label",
             { className: "wc-field" },
@@ -2787,12 +2808,18 @@ var panel = (() => {
       const [chosen, choose] = useState(null);
       const [job, setJob] = useState(null);
       const [history, setHistory] = useState(null);
+      const [issues, setIssues] = useState(null);
+      const taskStats = (task) => [
+        count("savedResults", task.found),
+        task.total > task.done && count("outstanding", task.total - task.done),
+        task.retries > 0 && count("retried", task.retries)
+      ].filter(Boolean).join(" · ");
       const reported = useRef(null);
       useEffect(() => {
         if (!job || job.state === "running" || reported.current === job.id) return;
         reported.current = job.id;
         const errors = [...job.history || [], job].filter((j) => j.error);
-        if (errors.length) fail(errors.map((j) => `${j.name}：${j.error}`).join("；"));
+        if (errors.length) setIssues(errors);
       }, [job]);
       const [webErrors, setWebErrors] = useState(null);
       const [webPages, setWebPages] = useState(null);
@@ -3061,11 +3088,11 @@ var panel = (() => {
               "span",
               { className: "wc-grow" },
               job.auto ? t("auto") + " · " : "",
-              t(job.state),
+              job.retrying ? count("retrying", job.retrying) : t(job.state),
               " · ",
               job.name,
               `  ${job.done} / ${job.total} · `,
-              count("found", job.found),
+              running ? count("found", job.found) : taskStats(job),
               job.web?.available > 0 && h(
                 "small",
                 { className: "wc-web-status" },
@@ -3238,7 +3265,7 @@ var panel = (() => {
           Dialog,
           { t, title: t("queue"), symbol: "ai", onClose: () => setHistory(null) },
           history.map(
-            (j, i) => h("p", { key: i }, j.name, " · ", t(j.state), " · ", j.error || count("found", j.found))
+            (j, i) => h("p", { key: i }, j.name, " · ", t(j.state), " · ", taskStats(j), j.error && " · " + j.error)
           )
         ),
         dialog?.automatic && h(Automatic, { ...options, topic: dialog.automatic, categories: categories || [], saved }),
@@ -3383,6 +3410,42 @@ var panel = (() => {
             { className: "wc-field" },
             webErrors.map(({ host, reason }, i) => h("p", { key: i }, h("strong", null, host), " · ", reason)),
             h("small", null, t("webRetry"))
+          )
+        ),
+        issues && h(
+          Dialog,
+          {
+            t,
+            title: t("taskIssue"),
+            symbol: "alert",
+            onClose: () => setIssues(null),
+            footer: h("button", { className: "wc-primary", onClick: () => setIssues(null) }, t("ok"))
+          },
+          issues.map(
+            (task, index) => h(
+              "div",
+              { key: index, className: "wc-field" },
+              h("strong", null, task.name, " · ", t(task.state)),
+              h("p", null, taskStats(task)),
+              h("p", null, task.error),
+              task.total > task.done && h(
+                "small",
+                null,
+                t(task.redo ? "resumeRedo" : "resumeTask"),
+                (task.hasLinks || !!task.web?.total) && t("resumeLinks")
+              ),
+              task.found > 0 && h(
+                "button",
+                {
+                  className: "wc-link",
+                  onClick: () => {
+                    setIssues(null);
+                    showTab(true, task.topic);
+                  }
+                },
+                t("view")
+              )
+            )
           )
         ),
         error && h(
