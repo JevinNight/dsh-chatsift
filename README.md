@@ -23,6 +23,19 @@
   <a href="https://github.com/JevinNight/dsh-chatsift/pulls">提交 PR</a>
 </p>
 
+<details>
+<summary>查看界面截图：聊天记录 → AI 提取 → 信息库</summary>
+
+以下用虚构的「周末同游」聊天和模拟提取结果，演示如何把 7 条消息整理成 3 项活动。
+
+![按分组和日期查看导入的聊天记录](./assets/market/messages.png)
+
+![设置周末活动专题、提取要求和字段](./assets/market/topic.png)
+
+![在信息库查看活动、发布人和原文来源](./assets/market/library.png)
+
+</details>
+
 ## 安装
 
 **安装请下载 Release 附件中的 `dsh-chatsift-版本号.zip`**。它包含运行依赖和安装指南，解压后在 DSH 插件管理中添加本地目录即可。GitHub 的 `Code → Download ZIP` 和 `Source code` 供开发者使用，需要自行安装依赖。
