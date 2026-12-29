@@ -162,16 +162,16 @@ function WebLinks({ links, selected, toggle, disabled }) {
     'div',
     { className: 'wc-web-list' },
     links.map(link => {
-      const checked = selected?.includes(link.id);
+      const checked = selected?.includes(link.url);
       return h(
         toggle ? 'label' : 'div',
-        { key: link.id },
+        { key: link.url },
         toggle &&
           h('input', {
             type: 'checkbox',
             checked,
             disabled: disabled && !checked,
-            onChange: () => toggle(link.id),
+            onChange: () => toggle(link.url),
           }),
         h(
           'span',
@@ -212,41 +212,47 @@ function ExtractDialog({
   const [editor, setEditor] = useState(false);
   const [estimate, setEstimate] = useState(null);
   const [confirmWeb, setConfirmWeb] = useState(false);
-  const scope = {
-    topic,
-    groups,
-    images,
-    ...dateParams(dates),
-    redo,
-    keyword: filter.keyword,
-    batch: filter.batch,
-  };
-  const key = topic && groups.length && !dateError(dates) ? JSON.stringify(scope) : '';
-  const preview = key && estimate?.key === key ? estimate : null;
-  // 勾选随当前预览一起失效；一条消息即便包含多个已勾选链接也只补提一次。
-  const selected = preview?.selected ?? [];
-  const links = preview?.links ?? [];
-  const approved = links.filter(link => selected.includes(link.id));
-  const pending = (preview?.pending ?? 0) + (redo ? 0 : new Set(approved.flatMap(link => link.processed)).size);
-  const toggle = id =>
+  // 识图只改变待处理数量和授权凭据，不改变用户选择网址的范围。
+  const range = { topic, groups, ...dateParams(dates), redo, keyword: filter.keyword, batch: filter.batch };
+  const scope = { ...range, images };
+  const rangeKey = topic && groups.length && !dateError(dates) ? JSON.stringify(range) : '';
+  const key = rangeKey ? JSON.stringify(scope) : '';
+  // 切换识图期间保留外链列表，只有最新预览才能用于计算数量和提交任务。
+  const current = rangeKey && estimate?.rangeKey === rangeKey ? estimate : null;
+  const preview = current?.key === key ? current : null;
+  const links = current?.links ?? [];
+  const selected = current?.selected ?? [];
+  const approved = links.filter(link => selected.includes(link.url));
+  // 同一条消息中命中多个网址时，只补提一次。
+  const pending =
+    preview && !preview.error
+      ? preview.pending + (redo ? 0 : new Set(approved.flatMap(link => link.processed)).size)
+      : 0;
+  const toggle = url =>
     setEstimate({
-      ...preview,
-      selected: selected.includes(id) ? selected.filter(n => n !== id) : [...selected, id],
+      ...current,
+      selected: selected.includes(url) ? selected.filter(item => item !== url) : [...selected, url],
     });
   const [retry, retryPreview] = useState(0);
   useEffect(() => {
-    setEstimate(null);
+    setEstimate(previous => (previous?.rangeKey === rangeKey ? { ...previous, key: null } : null));
     if (!key) return;
     let valid = true;
     const timer = setTimeout(
       () =>
         request({ action: 'preview', ...JSON.parse(key) }).then(
           data => {
-            if (valid) setEstimate({ ...data, key });
+            if (!valid) return;
+            setEstimate(previous => {
+              // 候选编号按预览顺序分配，新增或删除消息后可能变化。只按完整网址匹配，绝不复用旧编号。
+              const urls = new Set(data.links.map(link => link.url));
+              const selected = (previous?.selected ?? []).filter(url => urls.has(url)).slice(0, data.maxSelected);
+              return { ...data, key, rangeKey, selected };
+            });
           },
           e => {
             if (valid) {
-              setEstimate({ key, error: true });
+              setEstimate(previous => ({ ...previous, key, rangeKey, error: true }));
               fail(e.message);
             }
           },
@@ -257,14 +263,14 @@ function ExtractDialog({
       valid = false;
       clearTimeout(timer);
     };
-  }, [key, retry]);
+  }, [key, rangeKey, retry]);
   const submit = async () => {
     if (!pending || busy) return;
     if (selected.length && !confirmWeb) {
       setConfirmWeb(true);
       return;
     }
-    const approval = selected.length ? { token: preview.token, ids: selected } : undefined;
+    const approval = selected.length ? { token: preview.token, ids: approved.map(link => link.id) } : undefined;
     setBusy(true);
     try {
       started(await request({ action: 'start', ...scope, signature: preview.signature, approval }));
@@ -381,13 +387,13 @@ function ExtractDialog({
               h('strong', null, t('webTitle')),
               h('small', null, count('selected', selected.length)),
             ),
-            h('small', null, count('webHint', preview.maxSelected)),
-            h(WebLinks, { links, selected, toggle, disabled: selected.length >= preview.maxSelected }),
-            preview.truncated && h('small', null, t('webMore')),
+            h('small', null, count('webHint', current.maxSelected)),
+            h(WebLinks, { links, selected, toggle, disabled: selected.length >= current.maxSelected }),
+            current.truncated && h('small', null, t('webMore')),
           ),
-        (preview?.pictures > 0 || images) &&
-          h(VisionChoice, { t, images, setImages, busy, pictures: preview?.pictures }),
-        preview?.unsupported && h('small', null, t('webUnsupported')),
+        (current?.pictures > 0 || images) &&
+          h(VisionChoice, { t, images, setImages, busy, pictures: current?.pictures }),
+        current?.unsupported && h('small', null, t('webUnsupported')),
         h(
           'div',
           { className: 'wc-field' },

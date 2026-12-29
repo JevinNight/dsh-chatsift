@@ -58,6 +58,13 @@ const copy = {
   excel: ['导出 Excel', 'Export Excel'],
   excelPick: ['导出选中信息', 'Export selected entries'],
   similar: ['疑似重复', 'Possible duplicates'],
+  ignorePair: ['忽略此对', 'Ignore pair'],
+  ignoreHint: ['忽略后仍保留两条信息，不再推荐这一对。', 'Keep both entries and stop suggesting this pair.'],
+  undoIgnore: ['撤销上次忽略', 'Undo last ignore'],
+  columnResize: [
+    '调整列宽：拖动或按左右方向键，双击恢复默认宽度',
+    'Drag or use arrow keys to resize. Double-click to reset.',
+  ],
   noPairs: [
     '当前专题没有发现疑似重复信息。也可以勾选两条信息手动合并。',
     'No suggestions. Select any two entries to merge manually.',
@@ -68,7 +75,7 @@ const copy = {
   primary: ['主信息', 'Primary'],
   makePrimary: ['设为主信息', 'Use as primary'],
   mergeRule: [
-    '保留主信息的标题、摘要和已有字段，用另一条补全空缺。标签、收藏和原文一并保留。合并后无法拆分。',
+    '合并时保留主信息的标题、摘要和已有字段，用另一条补全空缺。标签、收藏和原文一并保留。合并后无法拆分。',
     'Keep the primary title, summary and filled fields. Combine tags, favorites and sources. This cannot be undone.',
   ],
   posts: ['发布 {n} 次', '{n} posts'],

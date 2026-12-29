@@ -8,7 +8,8 @@
   --soft: color-mix(in srgb, var(--ink) 4%, var(--bg));
   --tint: color-mix(in srgb, var(--accent) 9%, var(--bg));
   --danger: var(--dsw-alias-state-error-primary, #c43d42);
-  container: collect / inline-size;
+  width: 100%;
+  flex: 1 1 auto;
   height: 100%;
   min-width: 0;
   overflow: auto;
@@ -55,10 +56,9 @@
   color: var(--muted);
 }
 .wc-wrap {
-  max-width: 1000px;
-  margin: auto;
-  padding: 0 32px 24px;
-  padding-left: max(32px, var(--dsh-frame-leading-clearance, 0px));
+  /* 顶栏已通过宿主顶部安全区避让窗口按钮，内容区始终使用面板实际宽度。 */
+  width: 100%;
+  padding: 0 clamp(12px, 2.5%, 32px) 24px;
 }
 .wc-root :is(button, input, select, textarea) {
   background: var(--bg);
@@ -162,9 +162,19 @@
   flex: 1;
 }
 .wc-root .wc-search {
+  flex-wrap: wrap;
+}
+.wc-search > select {
+  flex: 1 1 clamp(150px, 22%, 220px);
+}
+.wc-search-input {
+  flex: 100 1 320px;
   display: grid;
-  grid-template-columns: clamp(150px, 24%, 220px) 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 10px;
+}
+.wc-search > .wc-range {
+  flex-basis: 100%;
 }
 .wc-search label {
   position: relative;
@@ -180,7 +190,6 @@
   padding-left: 36px;
 }
 .wc-range {
-  grid-column: 1/-1;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -230,6 +239,7 @@
   padding: 4px 8px;
 }
 .wc-nav .wc-bar {
+  flex-wrap: wrap;
   gap: 4px;
 }
 .wc-root .wc-nav button {
@@ -239,9 +249,6 @@
 }
 .wc-root .wc-nav .wc-number {
   border-color: transparent;
-}
-.wc-pages {
-  display: none;
 }
 
 .wc-root .wc-link {
@@ -573,10 +580,14 @@
   color: var(--accent);
   font-weight: 600;
 }
+/* 两栏能并排时额外宽度优先给结果；不足时专题栏独占一行，按可用宽度自动分列。 */
 .wc-library {
-  display: grid;
-  grid-template-columns: 184px 1fr;
-  gap: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.wc-topic-rail {
+  flex: 1 1 184px;
 }
 .wc-topics {
   border-right: 1px solid var(--line);
@@ -588,6 +599,7 @@
 }
 .wc-topic-list {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 4px;
 }
 .wc-root .wc-topic-list button {
@@ -608,7 +620,7 @@
   overflow-wrap: anywhere;
 }
 .wc-info {
-  container: results / inline-size;
+  flex: 999 1 570px;
 }
 .wc-root .wc-insight {
   display: grid;
@@ -706,12 +718,13 @@
 }
 .wc-grid {
   max-width: 100%;
-  max-height: 62vh;
+  isolation: isolate;
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 9px;
 }
 .wc-grid table {
+  table-layout: fixed;
   border-spacing: 0;
   width: 100%;
   font-size: 13px;
@@ -721,7 +734,6 @@
   text-align: left;
   border-bottom: 1px solid var(--line);
   white-space: nowrap;
-  max-width: 250px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -732,10 +744,35 @@
   z-index: 2;
   font-weight: 550;
 }
-.wc-grid :is(td, th):first-child {
+.wc-column-name {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+/* 多留一点可拖拽区域，竖线本身保持纤细。 */
+.wc-resize {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.wc-resize::before {
+  content: '';
+  position: absolute;
+  inset: 22% 4px 22% auto;
+  width: 1px;
+  background: var(--edge);
+}
+.wc-resize:is(:hover, :focus-visible, :active)::before {
+  width: 3px;
+  background: var(--accent);
+  inset-block: 0;
+}
+.wc-grid[data-pin] :is(td, th):first-child {
   left: 0;
   position: sticky;
-  min-width: 155px;
   border-right: 1px solid var(--line);
 }
 .wc-grid td:first-child {
@@ -752,15 +789,20 @@
 .wc-grid .wc-bar {
   gap: 5px;
 }
+.wc-grid .wc-star {
+  flex: none;
+}
 .wc-root .wc-grid .wc-link {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 165px;
+  flex: 1;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
 .wc-compare {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
   gap: 12px;
 }
 .wc-compare section {
@@ -780,11 +822,6 @@
 }
 .wc-facts dd {
   overflow-wrap: anywhere;
-}
-@media (max-width: 520px) {
-  .wc-compare {
-    grid-template-columns: 1fr;
-  }
 }
 .wc-root .wc-sync-bar button:disabled {
   color: var(--muted);
@@ -1075,138 +1112,25 @@
   background-size: 6px 6px;
   background-repeat: no-repeat;
 }
-@media (forced-colors: active) {
-  .wc-root :is(.wc-wrap, .wc-modal-body) select {
-    appearance: auto;
-    background-image: none;
-    padding-right: 10px;
-  }
+/* 输入和操作按钮按内容自然换行，短窗口留出滚动区。 */
+.wc-root .wc-modal-body,
+.wc-root .wc-modal-head,
+.wc-root .wc-modal-foot {
+  padding-inline: clamp(12px, 4%, 22px);
 }
-@container results (max-width:450px) {
-  .wc-grid :is(td, th):first-child {
-    position: static;
-  }
-  .wc-grid th:first-child {
-    position: sticky;
-    left: auto;
-  }
-  .wc-tools .wc-grow {
-    display: none;
-  }
-  .wc-root .wc-tools .wc-toggle {
-    margin-left: auto;
-  }
+.wc-root .wc-modal-foot,
+.wc-heading .wc-row {
+  gap: clamp(4px, 1.2%, 10px);
 }
-@container results (max-width:580px) {
-  .wc-root .wc-search {
-    grid-template-columns: 1fr auto;
-  }
-  .wc-search select {
-    grid-column: 1/-1;
-  }
-  .wc-nav .wc-number,
-  .wc-nav .wc-gap {
-    display: none;
-  }
-  .wc-pages {
-    display: inline-block;
-  }
+.wc-root .wc-modal-foot button,
+.wc-root .wc-modal-body .wc-bar button {
+  padding-inline: clamp(6px, 2.5%, 13px);
 }
-@container collect (max-width:820px) {
-  .wc-library {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .wc-topics {
-    position: static;
-    max-height: none;
-    border: 0;
-    padding: 12px 0 0;
-  }
-  .wc-topic-list {
-    display: flex;
-    overflow: auto;
-  }
-  .wc-root .wc-topic-list button {
-    flex: none;
-    max-width: 95%;
-  }
+.wc-root .wc-modal-foot .wc-undo {
+  margin-right: auto;
 }
-@container collect (max-width:710px) {
-  .wc-nav .wc-number,
-  .wc-nav .wc-gap {
-    display: none;
-  }
-  .wc-pages {
-    display: inline-block;
-    padding: 0 6px;
-  }
-}
-@container collect (max-width:620px) {
-  .wc-wrap {
-    padding-inline: 16px;
-    padding-left: max(16px, var(--dsh-frame-leading-clearance, 0px));
-  }
-  .wc-root h1 {
-    font-size: 19px;
-  }
-  .wc-heading > .wc-row small,
-  .wc-root .wc-avatar {
-    display: none;
-  }
-  .wc-root .wc-search {
-    grid-template-columns: 1fr auto;
-  }
-  .wc-search select {
-    grid-column: 1/-1;
-    width: 100%;
-  }
-  .wc-heading,
-  .wc-heading .wc-row {
-    gap: 5px;
-  }
-  .wc-item {
-    padding-inline: 0;
-  }
-  .wc-root .wc-heading {
-    margin-bottom: 16px;
-  }
-  .wc-meta time {
-    margin-left: 0;
-  }
-  .wc-root .wc-item .wc-link {
-    margin-left: auto;
-  }
-}
-@container collect (max-width:450px) {
-  .wc-dates {
-    width: 100%;
-  }
-  .wc-nav {
-    gap: 6px;
-    padding: 8px 0;
-  }
-  .wc-nav > .wc-row,
-  .wc-nav > .wc-bar {
-    width: 100%;
-    justify-content: space-between;
-  }
-}
-@media (max-width: 460px) {
-  .wc-root .wc-modal-body,
-  .wc-root .wc-modal-head,
-  .wc-root .wc-modal-foot {
-    padding-inline: 15px;
-  }
-  .wc-root .wc-drop {
-    padding: 14px 8px;
-  }
-  .wc-modal-body .wc-actions {
-    gap: 4px;
-  }
-  .wc-root .wc-modal-body button {
-    padding-inline: 8px;
-  }
+.wc-root .wc-tools .wc-toggle {
+  margin-left: auto;
 }
 /* 引导沿用宿主主题，窄窗口下优先保留步骤和主操作。 */
 .wc-guide {
@@ -1247,9 +1171,4 @@
 }
 .wc-guide-skip {
   margin-right: auto;
-}
-@media (max-width: 380px) {
-  .wc-root .wc-modal-foot:has(.wc-guide-skip) button {
-    padding-inline: 7px;
-  }
 }

@@ -3,6 +3,8 @@ import { React, h, useEffect, useRef, useState } from './runtime.mjs';
 import { icon, Dialog, highlight } from './ui.mjs';
 import { allDates, Pagination, Dates, dateError, dateParams } from './filters.mjs';
 import { Photo } from './messages.mjs';
+// 可拖动表头只负责列宽偏好，不参与勾选、打开详情和导出。
+import { ColumnHead, topicWidths } from './columns.mjs';
 import { download } from './sync.mjs';
 const senderOf = (row, t) => (row.deleted ? t('deleted') : row.sender || t('legacy'));
 // 搜索命中未展示的字段时，把命中片段放在首位，避免用户看不出为什么匹配。
@@ -164,19 +166,29 @@ function InfoEditor({ t, info, available, request, fail, onClose, saved }) {
   );
 }
 
-// 支持按相似度逐对核对，或直接合并勾选的两条。只在最终确认时写入。
+// 疑似重复可以逐对忽略。手动勾选两条时只提供合并，确认后才改写信息。
 function Compare({ t, topic, selection, request, fail, onClose, saved }) {
   const [pairs, setPairs] = useState(selection ? [selection] : null),
     [index, setIndex] = useState(0);
   const [primary, setPrimary] = useState(0),
     [busy, setBusy] = useState(false);
+  // 仅保留上一次操作用于撤销。每次决定后重新取候选，补上原先排在 50 对以外的结果。
+  const [ignored, setIgnored] = useState(null);
+  const move = n => {
+    setIndex(n);
+    setPrimary(0);
+  };
   useEffect(() => {
     if (selection) return;
     let active = true;
     request({ action: 'similar', topic: topic.id }).then(
       ({ pairs, items }) => {
+        if (!active) return;
         const byId = new Map(items.map(item => [item.id, item]));
-        if (active) setPairs(pairs.map(ids => ids.map(id => byId.get(id))));
+        setPairs(pairs.map(ids => ids.map(id => byId.get(id))));
+        setIndex(i => Math.max(0, Math.min(i, pairs.length - 1)));
+        setPrimary(0);
+        setBusy(false);
       },
       e => {
         if (active) {
@@ -188,18 +200,19 @@ function Compare({ t, topic, selection, request, fail, onClose, saved }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [ignored, selection, topic.id]);
   const pair = pairs?.[index];
-  const move = n => {
-    setIndex(n);
-    setPrimary(0);
-  };
-  const save = async () => {
+  const decide = async action => {
+    if (busy) return;
     setBusy(true);
-    const records = [pair[primary], pair[1 - primary]].map(({ id, revision }) => ({ id, revision }));
+    const records =
+      action === 'restorePair'
+        ? ignored
+        : [pair[primary], pair[1 - primary]].map(({ id, revision }) => ({ id, revision }));
     try {
-      await request({ action: 'mergeInfo', topic: topic.id, records });
-      saved();
+      await request({ action, topic: topic.id, records });
+      if (action === 'mergeInfo') saved();
+      else setIgnored(action === 'ignorePair' ? records : null);
     } catch (e) {
       setBusy(false);
       fail(e.message);
@@ -217,8 +230,26 @@ function Compare({ t, topic, selection, request, fail, onClose, saved }) {
       footer: h(
         React.Fragment,
         null,
-        h('button', { disabled: busy, onClick: onClose }, t('cancel')),
-        pair && h('button', { className: 'wc-primary', disabled: busy, onClick: save }, t('mergeConfirm')),
+        ignored &&
+          h(
+            'button',
+            { className: 'wc-link wc-undo', disabled: busy, onClick: () => decide('restorePair') },
+            t('undoIgnore'),
+          ),
+        h('button', { disabled: busy, onClick: onClose }, t(selection ? 'cancel' : 'close')),
+        pair &&
+          !selection &&
+          h(
+            'button',
+            { disabled: busy, title: t('ignoreHint'), onClick: () => decide('ignorePair') },
+            t('ignorePair'),
+          ),
+        pair &&
+          h(
+            'button',
+            { className: 'wc-primary', disabled: busy, onClick: () => decide('mergeInfo') },
+            t('mergeConfirm'),
+          ),
       ),
     },
     !pairs
@@ -263,18 +294,44 @@ function Compare({ t, topic, selection, request, fail, onClose, saved }) {
                 ),
               ),
             ),
-            h('small', null, t('mergeRule')),
+            h(
+              'div',
+              { className: 'wc-field' },
+              !selection && h('small', null, t('ignoreHint')),
+              h('small', null, t('mergeRule')),
+            ),
           ),
   );
 }
 
 // 表格按本页实际字段展开，兼容更换专题模板前的历史数据。
-function Grid({ t, items, check, open, toggle }) {
+function Grid({ t, topic, items, check, open, toggle }) {
   const fields = [...new Set(items.flatMap(i => i.fields.map(f => f.name)))];
-  const columns = [t('infoName'), t('author'), t('groups'), t('range'), ...fields, t('tags'), t('summary')];
+  const widths = topicWidths(topic);
+  const grid = useRef(null);
+  // 仅在还能看到右侧数据时固定标题。拖宽标题或收窄面板后，仍能横向滚动到最后一列。
+  React.useLayoutEffect(() => {
+    const panel = grid.current,
+      title = panel.querySelector('th');
+    const pin = () => panel.toggleAttribute('data-pin', panel.clientWidth - title.offsetWidth >= 160);
+    const observer = new ResizeObserver(pin);
+    observer.observe(panel);
+    observer.observe(title);
+    pin();
+    return () => observer.disconnect();
+  }, []);
+  const columns = [
+    ['infoName', 338],
+    ['author', 148],
+    ['groups', 144],
+    ['range', 164],
+    ...fields.map(name => [`field:${name}`, 188, name]),
+    ['tags', 140],
+    ['summary', 300],
+  ];
   return h(
     'div',
-    { className: 'wc-grid' },
+    { className: 'wc-grid', ref: grid },
     h(
       'table',
       null,
@@ -284,7 +341,9 @@ function Grid({ t, items, check, open, toggle }) {
         h(
           'tr',
           null,
-          columns.map((name, i) => h('th', { key: i }, name)),
+          columns.map(([id, initial, name]) =>
+            h(ColumnHead, { key: id, id, initial, name: name ?? t(id), widths, t }),
+          ),
         ),
       ),
       h(
@@ -597,22 +656,26 @@ function Information({
           ...categories.map(c => h('option', { key: c.id, value: c.id }, c.name)),
         ),
         h(
-          'label',
-          null,
-          icon('search'),
-          h('input', {
-            type: 'search',
-            value: keyword,
-            maxLength: 500,
-            placeholder: t('infoSearch'),
-            'aria-label': t('infoSearch'),
-            onChange: e => {
-              setKeyword(e.target.value);
-              if (!e.target.value && filter.keyword) search(filter.category, '');
-            },
-          }),
+          'div',
+          { className: 'wc-search-input' },
+          h(
+            'label',
+            null,
+            icon('search'),
+            h('input', {
+              type: 'search',
+              value: keyword,
+              maxLength: 500,
+              placeholder: t('infoSearch'),
+              'aria-label': t('infoSearch'),
+              onChange: e => {
+                setKeyword(e.target.value);
+                if (!e.target.value && filter.keyword) search(filter.category, '');
+              },
+            }),
+          ),
+          h('button', null, t('search')),
         ),
-        h('button', null, t('search')),
         h(Dates, {
           t,
           dates,
@@ -721,7 +784,14 @@ function Information({
             React.Fragment,
             null,
             table
-              ? h(Grid, { t, items: result.items, check, open: info => open(info, result.tags), toggle })
+              ? h(Grid, {
+                  t,
+                  topic: topic.id,
+                  items: result.items,
+                  check,
+                  open: info => open(info, result.tags),
+                  toggle,
+                })
               : result.items.map(info =>
                   h(
                     'div',

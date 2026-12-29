@@ -71,7 +71,6 @@ function Pagination({ t, count, result, limit, change, loading }) {
       { className: 'wc-bar' },
       h('button', { disabled: loading || page <= 1, onClick: () => change(page - 1) }, t('previous')),
       ...numbers,
-      h('span', { className: 'wc-pages' }, `${page} / ${pages}`),
       h('button', { disabled: loading || page >= pages, onClick: () => change(page + 1) }, t('next')),
     ),
   );
