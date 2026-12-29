@@ -1,0 +1,68 @@
+name: 聊摘检查与发布
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: 检查源码与测试
+    if: github.ref_type != 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: npm test
+
+  release:
+    name: 发布正式版本
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: 校验标签、插件版本和本版更新内容
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo '请使用 v主.次.修订 标签'; exit 1; }
+          [[ "$GITHUB_REF_NAME" == "v$(node -p "require('./package.json').version")" ]] || { echo '标签与插件版本不一致'; exit 1; }
+          grep -q '[^[:space:]]' "releases/$GITHUB_REF_NAME.md" || { echo '请填写本版更新说明'; exit 1; }
+      - run: npm ci --ignore-scripts
+      # release 脚本先检查构建一致性、运行全部测试，再生成 ZIP 和 TGZ。
+      - run: npm run release
+      - name: 验证安装包并生成校验文件
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          base="dsh-chatsift-${GITHUB_REF_NAME#v}"
+          unzip -q "$base.zip" -d "$RUNNER_TEMP/installer"
+          node --input-type=module -e 'await import(process.env.RUNNER_TEMP + "/installer/dsh-chatsift/index.mjs")'
+          sha256sum "$base.zip" "$base.tgz" > SHA256SUMS.txt
+      - name: 携带更新说明和安装包创建 GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "聊摘 ChatSift $GITHUB_REF_NAME" --notes-file "releases/$GITHUB_REF_NAME.md" \
+            dist/*.zip dist/*.tgz dist/SHA256SUMS.txt

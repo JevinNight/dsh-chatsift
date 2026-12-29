@@ -1,0 +1,3426 @@
+/* 由 npm run build 生成，请编辑 client/ 下的源码。 */
+window.__ModuleLoader__.load({id:"dsh-chatsift", factory(hostRequire){
+var panel = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // client/main.mjs
+  var main_exports = {};
+  __export(main_exports, {
+    default: () => main_default
+  });
+
+  // client/locale.mjs
+  var copy = {
+    guide: ["使用引导", "Getting started"],
+    guideSkip: ["跳过", "Skip"],
+    guideBack: ["上一步", "Back"],
+    guideNext: ["下一步", "Next"],
+    guideImport: ["开始导入", "Import ZIP"],
+    guideDone: ["完成", "Done"],
+    guideSave: ["先把微信消息保存为 ZIP", "Save messages as a ZIP"],
+    guideSaveText: [
+      "在微信里多选一段群聊或私聊消息，点「合并转发」，在「其他应用」里选择「备忘录」。",
+      "Select messages in a group or private chat. Forward them as a bundle and choose Notes under Other Apps."
+    ],
+    guideSaveExample: [
+      "把备忘录里的 ZIP 附件存到电脑，保留原包，无需解压。",
+      "Save the ZIP attachment from Notes to your computer. Keep it zipped."
+    ],
+    guideGroup: ["导入时，标记聊天来源", "Group messages by source"],
+    guideGroupText: [
+      "在「聊天记录」点「导入」，拖入 ZIP。首次导入请新增分组，用群名或好友名命名。",
+      "Open Chats → Import and drop in your ZIP. Create a group named after the chat or contact."
+    ],
+    guideGroupExample: [
+      "同一个聊天的不同片段选同一分组，聊摘会自动排序、去重。",
+      "Use the same group for other parts of the same chat. ChatSift sorts and deduplicates messages."
+    ],
+    guideTopic: ["用专题告诉 AI 要找什么", "Define what to extract"],
+    guideTopicText: [
+      "在「信息库」点「新建专题」，描述想找的信息，再手动添加字段或让 AI 生成。",
+      "Create a topic in the library. Describe what to look for, then add fields yourself or let AI suggest them."
+    ],
+    guideTopicExample: [
+      "例如「招聘信息」：只提取招聘和内推，按公司、岗位、薪资整理。发布人会自动关联。",
+      "For example: extract job openings and referrals by company, position and salary. The poster is linked automatically."
+    ],
+    guideResult: ["提取信息，回看原文", "Extract and check the source"],
+    guideResultText: [
+      "在「聊天记录」选好分组和日期，点「AI 提取」。确认专题和模型后开始，选中的内容会发给该模型。",
+      "Filter chats by group and date and choose AI extraction. Confirm your topic and model. The selected content goes to that model."
+    ],
+    guideResultExample: [
+      "在「信息库」点开结果，核对发布人和原文。可以收藏、导出，或手动同步到知识库。",
+      "Open a result in the library to check the poster and original messages. Save favorites, export or sync manually."
+    ],
+    favorite: ["收藏", "Favorite"],
+    unstar: ["取消收藏", "Unfavorite"],
+    onlyStars: ["只看收藏", "Favorites"],
+    allTags: ["全部标签", "All tags"],
+    editInfo: ["编辑信息", "Edit entry"],
+    infoName: ["标题", "Title"],
+    summary: ["摘要", "Summary"],
+    tags: ["标签", "Tags"],
+    tagHint: ["用逗号分隔，最多 30 个", "Separate up to 30 tags with commas"],
+    edited: ["已编辑", "Edited"],
+    saveInfo: ["保存修改", "Save changes"],
+    list: ["列表", "List"],
+    table: ["表格", "Table"],
+    excel: ["导出 Excel", "Export Excel"],
+    excelPick: ["导出选中信息", "Export selected entries"],
+    similar: ["疑似重复", "Possible duplicates"],
+    noPairs: [
+      "当前专题没有发现疑似重复信息。也可以勾选两条信息手动合并。",
+      "No suggestions. Select any two entries to merge manually."
+    ],
+    merge: ["合并", "Merge"],
+    mergeCheck: ["对比合并", "Compare entries"],
+    mergeConfirm: ["确认合并", "Confirm merge"],
+    primary: ["主信息", "Primary"],
+    makePrimary: ["设为主信息", "Use as primary"],
+    mergeRule: [
+      "保留主信息的标题、摘要和已有字段，用另一条补全空缺。标签、收藏和原文一并保留。合并后无法拆分。",
+      "Keep the primary title, summary and filled fields. Combine tags, favorites and sources. This cannot be undone."
+    ],
+    posts: ["发布 {n} 次", "{n} posts"],
+    people: ["{n} 位发布人", "{n} senders"],
+    groupTotal: ["{n} 个分组", "{n} groups"],
+    history: ["发布记录", "Post history"],
+    skipAuto: ["本次只导入，不提取", "Skip extraction this time"],
+    auto: ["自动提取", "Auto extract"],
+    autoHint: [
+      "导入后，只将所选分组的新增消息发送给以下模型。不会访问外链或同步到知识库。",
+      "Only new messages imported into selected groups go to this model. No web access or sync."
+    ],
+    autoOff: ["全部关闭", "Turn off all"],
+    autoEmpty: ["不选分组即为关闭。", "Leave empty to disable."],
+    autoModel: ["提取模型", "Extraction model"],
+    chooseModel: ["请选择模型", "Choose a model"],
+    modelChanged: ["已保存的模型不可用，请重新选择。", "The saved model is unavailable. Choose another."],
+    modelsPartial: ["部分模型列表未能加载，请刷新重试。", "Some models could not be listed. Refresh to retry."],
+    importGuide: [
+      "微信多选消息 → 合并转发 → 其他应用 → 备忘录。将备忘录中的 ZIP 保存到本机，再点击上方选择或拖到这里。",
+      "In WeChat, select messages → Forward as one → Other apps → Notes. Save the ZIP from Notes, then select or drop it here."
+    ],
+    vision: ["识别图片内容", "Read images"],
+    visionHint: [
+      "图片将保存为 DSH 附件并发送给模型，请使用支持图片输入的模型。",
+      "Images are saved as DSH attachments and sent to the model. Requires image input support."
+    ],
+    queue: ["其他提取任务", "Other tasks"],
+    stopQueue: ["停止全部", "Stop all"],
+    sync: ["同步", "Sync"],
+    syncSettings: ["同步设置", "Sync settings"],
+    syncSave: ["保存设置", "Save settings"],
+    syncHint: [
+      "可多选，也可以全部关闭。仅在你手动确认同步时写入。",
+      "Choose any or none. Nothing is sent until you confirm."
+    ],
+    syncLocation: ["同步位置", "Destination"],
+    syncConnection: ["连接", "Connection"],
+    syncMissing: ["未检测到可用的写入工具", "No compatible write tool"],
+    syncHelp: [
+      "请在 DSH 中连接对应 MCP 并启用写入工具，再刷新。",
+      "Connect the MCP server in DSH, enable its write tool and refresh."
+    ],
+    syncNotion: ["父页面链接或页面 ID", "Parent page URL or ID"],
+    syncObsidian: ["库内目录，如 微信信息库/招聘", "Vault folder, e.g. Inbox/Jobs"],
+    syncIma: ["知识库 ID", "Knowledge base ID"],
+    syncChoose: ["本次同步到", "Sync this time to"],
+    syncEmpty: [
+      "暂未启用可用的知识库，请先配置同步目标。",
+      "No writable destinations enabled. Configure sync first."
+    ],
+    syncSource: ["附带发布人、分组和发布时间", "Include sender, group and posting time"],
+    syncScope: [
+      "仅发送预览中的整理结果，不附带聊天原文、图片和网页摘录。",
+      "Send only the previewed results. No chat transcripts, photos or web excerpts."
+    ],
+    syncVersion: [
+      "相同内容自动跳过，内容变化会新建一份。",
+      "Unchanged entries are skipped. Changed entries create a new copy."
+    ],
+    syncChanged: ["信息已更新，请重新选择同步目标。", "Entries changed. Please reselect destinations."],
+    syncConfirm: ["确认同步", "Confirm sync"],
+    syncBusy: ["同步中", "Syncing"],
+    syncReady: ["待同步", "Ready"],
+    syncSent: ["已同步", "Synced"],
+    syncSkipped: ["已跳过", "Skipped"],
+    syncUnsent: ["未发送", "Not sent"],
+    syncUnknown: ["待核对", "Check destination"],
+    syncRetry: ["已核对目标库，允许重试未确认的条目", "I checked the destinations. Retry unconfirmed entries."],
+    syncPage: ["全选本页", "Select page"],
+    syncPreview: ["内容预览", "Preview"],
+    syncLocal: ["导出 Markdown", "Export Markdown"],
+    syncDone: ["同步结果", "Sync results"],
+    syncPending: ["已全部同步或没有待写入的条目。", "Already synced or nothing to write."],
+    syncStop: ["完成当前条后停止", "Stop after current entry"],
+    syncStopping: ["正在停止…", "Stopping…"],
+    chats: ["聊天记录", "Chats"],
+    library: ["信息库", "Library"],
+    topics: ["信息专题", "Topics"],
+    topic: ["专题", "Topic"],
+    createTopic: ["新建专题", "New topic"],
+    editTopic: ["编辑专题", "Edit topic"],
+    saveTopic: ["保存专题", "Save topic"],
+    deleteTopic: ["删除专题", "Delete topic"],
+    deleteInfo: ["删除信息", "Delete information"],
+    infoDetail: ["信息详情", "Details"],
+    deleteTopicHint: [
+      "将一并删除该专题下的所有信息，聊天原文不受影响。此操作无法撤销。",
+      "All entries in this topic will be deleted. Chats are unaffected. This cannot be undone."
+    ],
+    deleteInfoHint: ["仅删除这条提取结果，保留聊天原文。", "Delete this result only. Keep the source messages."],
+    topicName: ["专题名称", "Topic name"],
+    topicExample: ["例如：招聘信息、外包需求", "e.g. Job listings"],
+    instructions: ["提取要求", "Instructions"],
+    instructionExample: [
+      "描述你想保留和排除的内容，例如：提取招聘和内推消息，忽略求职和闲聊。",
+      "Describe what to include and exclude."
+    ],
+    fields: ["提取字段", "Fields"],
+    fieldName: ["字段名称", "Field name"],
+    fieldType: ["字段类型", "Field type"],
+    short: ["文本", "Text"],
+    long: ["长文本", "Long text"],
+    suggest: ["AI 生成字段", "Suggest fields"],
+    suggesting: ["生成中…", "Generating…"],
+    addField: ["添加字段", "Add field"],
+    fieldHint: ["发布人、分组、时间与原文会自动关联。", "Sender, group, time and sources are linked automatically."],
+    reviseHint: [
+      "修改要求或字段后，原有结果保留，历史消息可重新提取。",
+      "Changing rules keeps saved results and resets processing status."
+    ],
+    extract: ["AI 提取", "AI extract"],
+    begin: ["开始提取", "Start"],
+    stop: ["停止", "Stop"],
+    view: ["查看结果", "View results"],
+    chooseTopic: ["请选择专题", "Select topic"],
+    groups: ["来源分组", "Source groups"],
+    selected: ["已选 {n} 个", "{n} selected"],
+    selectAll: ["全选", "Select all"],
+    deselect: ["取消全选", "Clear selection"],
+    noGroups: ["请先在聊天记录中导入 ZIP。", "Import a chat ZIP first."],
+    range: ["消息日期", "Message dates"],
+    onlyBatch: ["仅限本次导入的记录", "Current import only"],
+    onlyKeyword: ["仅匹配关键词：", "Keyword: "],
+    redo: ["重新提取全部匹配消息", "Reprocess all matches"],
+    pending: ["待处理 {n} 条", "{n} pending"],
+    noPending: ["已全部处理，可更换范围或选择重新提取。", "Already processed. Change the range or reprocess."],
+    webTitle: ["补充网页内容", "Include web text"],
+    webHint: ["按需勾选，确认前不会访问。每次最多 {n} 个。", "No visits until approval. Select up to {n}."],
+    webRedo: [
+      "聊天文字已处理。勾选链接即可补提取对应消息。",
+      "Text already processed. Select links to reprocess their messages."
+    ],
+    webMore: [
+      "仅列出前 40 个链接，可缩小日期范围查看其他链接。",
+      "First 40 links shown. Narrow the date range to see others."
+    ],
+    webUnsupported: [
+      "已跳过不支持的地址，仅可选择公开的 HTTPS 网页。",
+      "Unsupported links skipped. Only public HTTPS pages are eligible."
+    ],
+    webAsk: ["允许本次访问外链？", "Allow these links once?"],
+    webAllow: ["仅本次允许并提取", "Allow once and extract"],
+    webNotice: [
+      "将从本机访问以下地址，网站会收到请求和网址中的参数。不会使用登录账号或自动跳转。",
+      "These sites will receive a request from this device with the listed URL parameters. No sign-in or redirects."
+    ],
+    webModel: ["网页文字将随聊天内容发送给模型：", "Web text and chat will be sent to: "],
+    videoHint: [
+      "B 站视频仅读取公开标题和简介，不分析音视频或字幕。",
+      "Bilibili: public title and description only. No audio, video or subtitles."
+    ],
+    webSource: ["提取时附带的网页摘录", "Web excerpt supplied during extraction"],
+    webPreview: ["查看网页摘录", "View web excerpts"],
+    webEmpty: ["对应的聊天原文已删除。", "The source messages have been deleted."],
+    webRead: ["已读取网页 {n}", "Web pages read: {n}"],
+    webSkipped: ["未访问外链", "No links visited"],
+    webNone: ["未找到符合专题要求的明确内容。", "No clear matches for this topic."],
+    webFailed: ["{n} 个网页未能读取", "{n} pages unavailable"],
+    webDetails: ["查看原因", "View reasons"],
+    webRetry: [
+      "已跳过这些网页，聊天文字仍可提取。重新打开「AI 提取」勾选链接即可重试。",
+      "These pages were skipped. Chat text is still processed. Select links again to retry."
+    ],
+    disclosure: [
+      "选中范围内的消息文字和相邻上下文将发送给 DSH 默认模型：",
+      "Selected message text and surrounding context will be sent to the DSH default model: "
+    ],
+    noModel: ["请在 DSH 设置中选择默认模型后重试。", "Select a default model in DSH settings first."],
+    running: ["提取中", "Extracting"],
+    complete: ["提取完成", "Complete"],
+    stopped: ["已停止", "Stopped"],
+    failed: ["提取中断", "Interrupted"],
+    found: ["整理出 {n} 条信息", "{n} results"],
+    emptyTopics: ["创建第一个信息专题", "Create your first topic"],
+    topicsHint: [
+      "描述想找的信息，例如招聘岗位或租房信息，再选择聊天记录进行提取。",
+      "Describe the information you need, then choose chats to extract from."
+    ],
+    noInfo: ["这个专题还没有信息", "No entries yet"],
+    infoSearch: ["搜索标题、字段或发布人", "Search titles, fields or senders"],
+    source: ["原始聊天记录", "Source messages"],
+    context: ["查看原文上下文", "Show context"],
+    hideContext: ["收起上下文", "Hide context"],
+    author: ["发布人", "Posted by"],
+    missingValue: ["未提及", "Not specified"],
+    deleted: ["原文已删除", "Source deleted"],
+    extracted: ["提取时间", "Extracted"],
+    sourceCount: ["{n} 条原文", "{n} sources"],
+    title: ["聊摘", "ChatSift"],
+    add: ["导入", "Import"],
+    importTitle: ["导入聊天记录", "Import chat history"],
+    confirm: ["确认导入", "Import ZIP"],
+    busy: ["正在导入…", "Importing…"],
+    cancel: ["取消", "Cancel"],
+    close: ["关闭", "Close"],
+    all: ["全部分组", "All groups"],
+    category: ["分组", "Group"],
+    choose: ["请选择分组", "Select a group"],
+    create: ["新增分组", "New group"],
+    name: ["分组名称", "Group name"],
+    hint: ["建议用群名或好友名命名，方便日后查找。", "Use a group or contact name to make it easy to find."],
+    save: ["保存并选中", "Save and select"],
+    saving: ["保存中…", "Saving…"],
+    back: ["收起", "Back"],
+    zip: ["聊天记录 ZIP", "Chat ZIP"],
+    drop: ["点击选择文件，或将 ZIP 拖到这里", "Choose a file or drop a ZIP here"],
+    help: ["微信合并转发生成的原始 ZIP，最大 64 MB", "Original ZIP shared from WeChat, up to 64 MB"],
+    change: ["更换文件", "Change file"],
+    missing: [
+      "没有收到 ZIP 文件。请先把备忘录里的附件存到桌面，再选择或拖入文件。",
+      "Save the ZIP from Notes to Finder, then choose or drop it here."
+    ],
+    invalid: ["请选择一个非空的 ZIP 文件，大小不超过 64 MB。", "Choose one non-empty ZIP file up to 64 MB."],
+    error: ["未能完成操作", "Could not complete action"],
+    ok: ["知道了", "OK"],
+    old: [
+      "请用 ⌘Q 完全退出 DSH 并重新打开，以加载新版聊天记录插件。",
+      "Quit DSH with ⌘Q and reopen it to load the new plugin."
+    ],
+    connection: [
+      "未能连接插件后台，请刷新重试。如果刚升级过插件，请完全退出并重开 DSH。",
+      "Refresh and try again. After updating, quit DSH and reopen it."
+    ],
+    empty: ["还没有聊天记录", "No chat history yet"],
+    emptyHint: [
+      "导入微信合并转发的 ZIP，按群聊或好友分组查看。",
+      "Import a WeChat ZIP and organize chats by group or contact."
+    ],
+    noMatch: ["没有找到匹配的记录", "No matches"],
+    clear: ["清除筛选", "Clear filters"],
+    refresh: ["刷新", "Refresh"],
+    placeholder: ["搜索发送人或聊天内容", "Search senders or messages"],
+    search: ["搜索", "Search"],
+    loading: ["加载中…", "Loading…"],
+    startDate: ["开始日期", "Start date"],
+    endDate: ["结束日期", "End date"],
+    to: ["至", "to"],
+    today: ["今日", "Today"],
+    week: ["本周", "This week"],
+    month: ["本月", "This month"],
+    allDates: ["全部日期", "All dates"],
+    incomplete: ["请选齐开始日期和结束日期，或选择「全部日期」。", "Choose both dates or select All dates."],
+    reversed: ["开始日期不能晚于结束日期，请调整日期区间。", "The start date cannot be after the end date."],
+    pagination: ["分页", "Pagination"],
+    pageSize: ["每页条数", "Page size"],
+    perPage: ["{n} 条/页", "{n} per page"],
+    previous: ["上一页", "Previous"],
+    next: ["下一页", "Next"],
+    matches: ["共 {n} 条", "{n} results"],
+    legacy: ["旧版片段", "Legacy fragment"],
+    unknown: ["日期未知", "Unknown date"],
+    remove: ["删除", "Delete"],
+    removeTitle: ["删除这条消息？", "Delete this message?"],
+    removeHint: [
+      "仅删除本机当前分组中的消息，无法恢复。微信原记录和已提取的信息仍会保留。",
+      "This permanently removes the message from this local group only. WeChat history and extracted results are retained."
+    ],
+    confirmRemove: ["确认删除", "Confirm deletion"],
+    removing: ["正在删除…", "Deleting…"],
+    image: ["查看大图", "View image"],
+    imageLoading: ["正在加载图片…", "Loading image…"],
+    imageMissing: ["图片无法预览，请在微信中查看原图。", "Preview unavailable. View the original in WeChat."],
+    duplicate: ["该分组中已导入过此文件，未重复添加。", "This file is already in this group. Nothing added."],
+    added: ["已导入 {n} 条记录", "Imported {n} records"],
+    skipped: ["跳过 {n} 条重复记录", "Skipped {n} duplicates"],
+    thisBatch: ["查看本次记录", "View this import"],
+    showAll: ["查看整个分组", "Show entire group"],
+    records: ["{n} 条记录", "{n} records"]
+  };
+  var dictionary = (column) => Object.fromEntries(Object.entries(copy).map(([key, pair]) => [key, pair[column]]));
+
+  // client/runtime.mjs
+  var React = hostRequire("react");
+  var { createElement: h, useEffect, useRef, useState } = React;
+
+  // client/ui.mjs
+  var icons = {
+    guide: "M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12.4 12 14M12 17v.2",
+    ai: "M10 3Q10 12 2 13Q10 13 10 22Q10 13 18 13Q10 12 10 3Z M19 2v7M15.5 5.5h7",
+    library: "M3 4h4v16H3zM10 4h3v16h-3zM15 5l4-1 3 15-4 1z",
+    chat: "M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z M7 9h10M7 13h6",
+    search: "M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0ZM16 16l5 5",
+    check: "M4 12l5 5L20 6",
+    refresh: "M20 10a8 8 0 1 0 0 5 M20 4v6h-6",
+    close: "M6 6l12 12M18 6 6 18",
+    plus: "M12 4v16M4 12h16",
+    upload: "M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5",
+    alert: "M12 3 2 21h20ZM12 10v4m0 3v.2",
+    file: "M6 2h8l5 5v15H5V2h1M14 2v6h5M9 2v2m0 3v2m0 3v2m0 3v1"
+  };
+  function Icon({ name = "chat", size, owner }) {
+    const side = size ?? owner?.size ?? 20;
+    return h(
+      "svg",
+      {
+        width: side,
+        height: side,
+        viewBox: "0 0 24 24",
+        fill: "none",
+        stroke: "currentColor",
+        strokeWidth: 1.8,
+        strokeLinejoin: "round",
+        strokeLinecap: "round",
+        "aria-hidden": true
+      },
+      h("path", { d: icons[name] })
+    );
+  }
+  var icon = (name, size = 16) => h(Icon, { name, size });
+  function Dialog({ title, symbol, children, footer, onClose, locked, wide, drawer, t }) {
+    const ref = useRef(null);
+    useEffect(() => {
+      const node = ref.current;
+      node.showModal();
+      return () => node.close();
+    }, []);
+    const alert = symbol === "alert";
+    return h(
+      "dialog",
+      {
+        ref,
+        className: drawer ? "wc-drawer" : wide ? "wc-image-dialog" : "",
+        role: alert ? "alertdialog" : "dialog",
+        "aria-label": title,
+        onDragOver: (e) => e.preventDefault(),
+        onDrop: (e) => e.preventDefault(),
+        // 文件选择器取消也会触发 cancel，只处理当前对话框自身的关闭请求。
+        onCancel: (event) => {
+          if (event.target !== event.currentTarget) return;
+          event.preventDefault();
+          if (!locked) onClose();
+        }
+      },
+      h(
+        "div",
+        { className: "wc-modal-head wc-row wc-between" + (alert ? " wc-alert" : "") },
+        h("h2", { className: "wc-row" }, icon(symbol, 20), title),
+        h(
+          "button",
+          { className: "wc-quiet", disabled: locked, "aria-label": t("close"), onClick: onClose },
+          icon("close", 18)
+        )
+      ),
+      h("div", { className: "wc-modal-body" }, children),
+      h("div", { className: "wc-modal-foot wc-row" }, footer)
+    );
+  }
+  function highlight(text, keyword) {
+    if (!keyword || !text.includes(keyword)) return text;
+    return text.split(keyword).flatMap((part, index) => index ? [h("mark", { key: index }, keyword), part] : [part]);
+  }
+
+  // lib/protocol.mjs
+  var apiVersion = 14;
+
+  // client/request.mjs
+  function createRequest(t) {
+    async function request(data, file) {
+      let response, value;
+      try {
+        const url = "/api/dsh-chatsift" + (file ? `?category=${Number(data.category)}${data.skipAuto ? "&skipAuto=1" : ""}` : "");
+        response = await fetch(url, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": file ? "application/zip" : "application/json" },
+          body: file || JSON.stringify(data),
+          signal: AbortSignal.timeout(
+            data.action === "suggest" ? 13e4 : data.action === "syncSend" ? 55e3 : file || data.action === "excel" ? 9e4 : 15e3
+          )
+        });
+        if (data.action === "excel" && response.ok && response.headers.get("content-type")?.includes("spreadsheetml.sheet"))
+          return await response.blob();
+        if (data.action === "image" && response.ok && response.headers.get("content-type")?.startsWith("image/"))
+          return await response.blob();
+        value = await response.json();
+      } catch {
+        throw new Error(t("connection"));
+      }
+      if (data.action === "status" && value?.apiVersion !== apiVersion) throw new Error(t("old"));
+      if (!response.ok || ["image", "excel"].includes(data.action))
+        throw new Error(value?.apiVersion === apiVersion && value.error || t("connection"));
+      return value;
+    }
+    return request;
+  }
+
+  // client/filters.mjs
+  var allDates = { startDate: "", endDate: "" };
+  function datePresets() {
+    const now = /* @__PURE__ */ new Date();
+    const year = now.getFullYear(), month = now.getMonth(), day = now.getDate();
+    const pad = (n) => String(n).padStart(2, "0");
+    const dateKey = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    const today = dateKey(now);
+    const monday = day - (now.getDay() + 6) % 7;
+    return {
+      today: { startDate: today, endDate: today },
+      week: {
+        startDate: dateKey(new Date(year, month, monday)),
+        endDate: dateKey(new Date(year, month, monday + 6))
+      },
+      month: { startDate: dateKey(new Date(year, month, 1)), endDate: dateKey(new Date(year, month + 1, 0)) },
+      allDates
+    };
+  }
+  function Pagination({ t, count, result, limit, change, loading }) {
+    const { page, total } = result;
+    const pages = Math.ceil(total / limit);
+    const numbers = [];
+    let previous = 0;
+    for (const n of /* @__PURE__ */ new Set([1, page - 1, page, page + 1, pages])) {
+      if (n < 1 || n > pages) continue;
+      if (n > previous + 1) {
+        numbers.push(h("span", { key: `gap-${n}`, className: "wc-gap" }, "…"));
+      }
+      previous = n;
+      numbers.push(
+        h(
+          "button",
+          {
+            key: n,
+            className: "wc-number",
+            disabled: loading,
+            "aria-current": n === page ? "page" : void 0,
+            onClick: () => change(n)
+          },
+          n
+        )
+      );
+    }
+    return h(
+      "nav",
+      { className: "wc-nav", "aria-label": t("pagination") },
+      h(
+        "div",
+        { className: "wc-row" },
+        h("small", null, count("matches", total)),
+        h(
+          "select",
+          {
+            "aria-label": t("pageSize"),
+            value: limit,
+            disabled: loading,
+            onChange: (e) => change(1, Number(e.target.value))
+          },
+          ...[20, 50, 100].map((n) => h("option", { key: n, value: n }, count("perPage", n)))
+        )
+      ),
+      h(
+        "div",
+        { className: "wc-bar" },
+        h("button", { disabled: loading || page <= 1, onClick: () => change(page - 1) }, t("previous")),
+        ...numbers,
+        h("span", { className: "wc-pages" }, `${page} / ${pages}`),
+        h("button", { disabled: loading || page >= pages, onClick: () => change(page + 1) }, t("next"))
+      )
+    );
+  }
+  function Dates({ t, dates, onChange, disabled }) {
+    return h(
+      "div",
+      { className: "wc-range" },
+      h(
+        "div",
+        { className: "wc-dates" },
+        ...["startDate", "endDate"].map(
+          (key) => h(
+            React.Fragment,
+            { key },
+            key === "endDate" && h("span", null, t("to")),
+            h("input", {
+              type: "date",
+              "aria-label": t(key),
+              value: dates[key],
+              disabled,
+              onChange: (e) => onChange({ ...dates, [key]: e.target.value })
+            })
+          )
+        )
+      ),
+      h(
+        "div",
+        { className: "wc-actions" },
+        ...Object.entries(datePresets()).map(
+          ([name, range]) => h(
+            "button",
+            {
+              key: name,
+              type: "button",
+              className: "wc-link",
+              disabled,
+              "aria-pressed": dates.startDate === range.startDate && dates.endDate === range.endDate,
+              onClick: () => onChange(datePresets()[name])
+            },
+            t(name)
+          )
+        )
+      )
+    );
+  }
+  var dateError = (range) => !!range.startDate !== !!range.endDate ? "incomplete" : range.startDate > range.endDate ? "reversed" : "";
+  var dateParams = (range) => ({ startDate: range.startDate || null, endDate: range.endDate || null });
+  function usePinnedFilters(scroller, inLibrary, topic) {
+    React.useLayoutEffect(() => {
+      const root = scroller.current, head = root.querySelector(".wc-top"), filters = root.querySelector(".wc-filters");
+      const measure = () => {
+        const offset = head.offsetHeight, height = filters?.offsetHeight ?? 0;
+        const compact = root.clientHeight - offset - height < 190;
+        filters?.classList.toggle("wc-flow", compact);
+        root.style.setProperty("--wc-head", `${offset}px`);
+        root.style.setProperty("--wc-filter-height", `${compact ? 0 : height}px`);
+      };
+      const observer = new ResizeObserver(measure);
+      for (const node of [root, head, filters]) if (node) observer.observe(node);
+      measure();
+      return () => observer.disconnect();
+    }, [inLibrary, topic]);
+  }
+
+  // client/import.mjs
+  function ImportDialog({ t, categories, topics, onClose, request, created, imported, fail }) {
+    const input = useRef(null);
+    const [file, setFile] = useState(null);
+    const [category, setCategory] = useState("");
+    const [skipAuto, setSkipAuto] = useState(false);
+    const rules = topics.filter((topic) => topic.auto.some((r) => r.category === Number(category)));
+    const [creating, setCreating] = useState(false);
+    const [name, setName] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [over, setOver] = useState(false);
+    const choose = (files) => {
+      if (busy) return;
+      const item = files?.[0];
+      if (!files?.length) {
+        fail(t("missing"));
+        return;
+      }
+      if (files.length !== 1 || !/\.zip$/i.test(item.name) || !item.size || item.size > 64 * 1024 * 1024) {
+        setFile(null);
+        fail(t("invalid"));
+        return;
+      }
+      setFile(item);
+    };
+    const create = async (event) => {
+      event.preventDefault();
+      if (busy || !name.trim()) return;
+      setBusy(true);
+      try {
+        const saved = await request({ action: "createCategory", name: name.trim() });
+        created(saved);
+        setCategory(String(saved.id));
+        setName("");
+        setCreating(false);
+      } catch (error) {
+        fail(error.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    const submit = async () => {
+      if (busy || !file || !category || creating) return;
+      setBusy(true);
+      try {
+        const result = await request({ category, skipAuto }, file);
+        imported(result, Number(category));
+      } catch (error) {
+        fail(error.message);
+        setBusy(false);
+      }
+    };
+    return h(
+      Dialog,
+      {
+        t,
+        title: t("importTitle"),
+        symbol: "upload",
+        onClose,
+        locked: busy,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { onClick: onClose, disabled: busy }, t("cancel")),
+          h(
+            "button",
+            { className: "wc-primary", onClick: submit, disabled: busy || !file || !category || creating },
+            t(busy && !creating ? "busy" : "confirm")
+          )
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "div",
+          { className: "wc-field" },
+          h("input", {
+            ref: input,
+            hidden: true,
+            type: "file",
+            accept: ".zip,application/zip",
+            "aria-label": t("zip"),
+            onChange: (e) => {
+              if (e.target.files.length) choose(e.target.files);
+              e.target.value = "";
+            }
+          }),
+          h(
+            "button",
+            {
+              className: "wc-drop" + (over ? " wc-over" : ""),
+              disabled: busy,
+              onClick: () => input.current.click(),
+              onDragOver: (e) => {
+                e.preventDefault();
+                setOver(true);
+              },
+              onDragLeave: () => setOver(false),
+              onDrop: (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                setOver(false);
+                choose(e.dataTransfer.files);
+              }
+            },
+            icon(file ? "file" : "upload", 28),
+            h("strong", null, file ? file.name : t("drop")),
+            h(
+              "small",
+              null,
+              file ? file.size < 1048576 ? `${Math.ceil(file.size / 1024)} KB` : `${(file.size / 1048576).toFixed(1)} MB` : t("help")
+            ),
+            file && h("span", null, t("change"))
+          ),
+          h("small", null, t("importGuide"))
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "label",
+            { htmlFor: "wc-category" },
+            t("category"),
+            h("span", { className: "wc-required", "aria-hidden": true }, "*")
+          ),
+          h(
+            "div",
+            { className: "wc-bar" },
+            h(
+              "select",
+              {
+                className: "wc-grow",
+                id: "wc-category",
+                required: true,
+                value: category,
+                disabled: busy || creating,
+                onChange: (e) => setCategory(e.target.value)
+              },
+              h("option", { value: "", disabled: true }, t("choose")),
+              ...categories.map((c) => h("option", { key: c.id, value: c.id }, c.name))
+            ),
+            h(
+              "button",
+              { disabled: busy, "aria-expanded": creating, onClick: () => setCreating(!creating) },
+              !creating && icon("plus"),
+              t(creating ? "back" : "create")
+            )
+          ),
+          !creating && rules.length > 0 && h(
+            "div",
+            { className: "wc-estimate" },
+            h("strong", null, t("auto")),
+            rules.map(
+              (r) => h(
+                "small",
+                { key: r.id },
+                r.name,
+                " · ",
+                r.auto[0].model,
+                r.auto[0].images ? " · " + t("vision") : ""
+              )
+            ),
+            h(
+              "label",
+              { className: "wc-check" },
+              h("input", {
+                type: "checkbox",
+                checked: skipAuto,
+                disabled: busy,
+                onChange: (e) => setSkipAuto(e.target.checked)
+              }),
+              t("skipAuto")
+            )
+          ),
+          creating && h(
+            "form",
+            { className: "wc-new", onSubmit: create },
+            h("input", {
+              autoFocus: true,
+              maxLength: 80,
+              required: true,
+              placeholder: t("name"),
+              "aria-label": t("name"),
+              value: name,
+              disabled: busy,
+              onChange: (e) => setName(e.target.value)
+            }),
+            h("small", null, t("hint")),
+            h(
+              "div",
+              { className: "wc-row" },
+              h(
+                "button",
+                { className: "wc-primary", disabled: busy || !name.trim() },
+                t(busy ? "saving" : "save")
+              )
+            )
+          )
+        )
+      )
+    );
+  }
+
+  // client/messages.mjs
+  function Photo({ row, request, t, open }) {
+    const ref = useRef(null);
+    const [url, setUrl] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const large = !open;
+    useEffect(() => {
+      let observer, objectURL, disposed = false;
+      const load = async () => {
+        observer?.disconnect();
+        try {
+          const blob = await request({ action: "image", id: row.id });
+          if (disposed) return;
+          objectURL = URL.createObjectURL(blob);
+          setUrl(objectURL);
+        } catch {
+          if (!disposed) setFailed(true);
+        }
+      };
+      if (large || !window.IntersectionObserver) load();
+      else {
+        observer = new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) load();
+          },
+          { rootMargin: "200px" }
+        );
+        observer.observe(ref.current);
+      }
+      return () => {
+        disposed = true;
+        observer?.disconnect();
+        if (objectURL) URL.revokeObjectURL(objectURL);
+      };
+    }, [row.id, large, request]);
+    const content = failed ? h("small", null, t("imageMissing")) : url ? h("img", { src: url, alt: row.body, decoding: "async", onError: () => setFailed(true) }) : h("small", null, t("imageLoading"));
+    return large ? h("div", { className: "wc-picture" }, content) : h(
+      "button",
+      {
+        ref,
+        className: "wc-photo",
+        disabled: failed,
+        onClick: () => open(row),
+        "aria-label": t(failed ? "imageMissing" : "image")
+      },
+      content
+    );
+  }
+  function Transcript({ t, items, filter, open, remove, loading, request }) {
+    return items.map((row, index) => {
+      const day = row.stamp.slice(0, 10);
+      const sender = row.sender || t("legacy");
+      return h(
+        React.Fragment,
+        { key: row.id },
+        day !== items[index - 1]?.stamp.slice(0, 10) && h("div", { className: "wc-day" }, day || t("unknown")),
+        h(
+          "article",
+          { className: "wc-item" },
+          h(
+            "div",
+            { className: "wc-avatar", "aria-hidden": true },
+            sender.match(/[\p{L}\p{N}]/u)?.[0] || Array.from(sender)[0]
+          ),
+          h(
+            "div",
+            { className: "wc-grow" },
+            h(
+              "div",
+              { className: "wc-meta" },
+              h("strong", null, highlight(sender, filter.keyword)),
+              !filter.category && h("small", null, row.groupName),
+              h("time", null, row.stamp.slice(11)),
+              h("button", { className: "wc-link", disabled: loading, onClick: () => remove(row) }, t("remove"))
+            ),
+            row.picture ? h(Photo, { row, open, t, request }) : h("pre", null, highlight(row.body, filter.keyword))
+          )
+        )
+      );
+    });
+  }
+
+  // client/extraction.mjs
+  function TopicEditor({ t, request, fail, onClose, topic, saved, remove }) {
+    const [name, setName] = useState(topic?.name || "");
+    const [prompt, setPrompt] = useState(topic?.prompt || "");
+    const [fields, setFields] = useState(topic?.fields || [{ name: "", type: "text" }]);
+    const [busy, setBusy] = useState("");
+    const update = (i, patch) => setFields(fields.map((field, n) => i === n ? { ...field, ...patch } : field));
+    const submit = async (action) => {
+      if (busy) return;
+      setBusy(action);
+      try {
+        if (action === "suggest") {
+          const data = await request({ action, name, prompt });
+          setFields(data.fields);
+        } else {
+          const result = await request({
+            action,
+            topic: topic?.id,
+            revision: topic?.revision,
+            name,
+            prompt,
+            fields
+          });
+          saved(result.id);
+        }
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        setBusy("");
+      }
+    };
+    const disabled = !!busy || !name.trim() || !prompt.trim();
+    return h(
+      Dialog,
+      {
+        t,
+        title: t(topic ? "editTopic" : "createTopic"),
+        symbol: "library",
+        locked: !!busy,
+        onClose,
+        footer: h(
+          React.Fragment,
+          null,
+          topic && h(
+            "button",
+            { className: "wc-danger-link wc-link", disabled: !!busy, onClick: () => remove(topic) },
+            t("deleteTopic")
+          ),
+          h("button", { onClick: onClose, disabled: !!busy }, t("cancel")),
+          h(
+            "button",
+            {
+              className: "wc-primary",
+              disabled: disabled || !fields.length || fields.some((f) => !f.name.trim()),
+              onClick: () => submit("saveTopic")
+            },
+            t(busy === "saveTopic" ? "saving" : "saveTopic")
+          )
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "label",
+          { className: "wc-field" },
+          t("topicName"),
+          h("input", {
+            value: name,
+            maxLength: 50,
+            disabled: !!busy,
+            placeholder: t("topicExample"),
+            onChange: (e) => setName(e.target.value)
+          })
+        ),
+        h(
+          "label",
+          { className: "wc-field" },
+          t("instructions"),
+          h("textarea", {
+            value: prompt,
+            maxLength: 2e3,
+            disabled: !!busy,
+            placeholder: t("instructionExample"),
+            onChange: (e) => setPrompt(e.target.value)
+          })
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "div",
+            { className: "wc-row wc-between" },
+            h("strong", null, t("fields")),
+            h(
+              "button",
+              { className: "wc-link", disabled, onClick: () => submit("suggest") },
+              icon("ai"),
+              t(busy === "suggest" ? "suggesting" : "suggest")
+            )
+          ),
+          ...fields.map(
+            (field, i) => h(
+              "div",
+              { className: "wc-bar wc-field-row", key: i },
+              h("input", {
+                value: field.name,
+                maxLength: 30,
+                disabled: !!busy,
+                placeholder: t("fieldName"),
+                "aria-label": `${t("fieldName")} ${i + 1}`,
+                onChange: (e) => update(i, { name: e.target.value })
+              }),
+              h(
+                "select",
+                {
+                  value: field.type,
+                  disabled: !!busy,
+                  "aria-label": `${t("fieldType")} ${i + 1}`,
+                  onChange: (e) => update(i, { type: e.target.value })
+                },
+                h("option", { value: "text" }, t("short")),
+                h("option", { value: "long" }, t("long"))
+              ),
+              h(
+                "button",
+                {
+                  className: "wc-quiet",
+                  disabled: !!busy,
+                  "aria-label": `${t("remove")} ${i + 1}`,
+                  onClick: () => setFields(fields.filter((_, n) => i !== n))
+                },
+                icon("close")
+              )
+            )
+          ),
+          h(
+            "button",
+            {
+              className: "wc-add-field",
+              disabled: !!busy || fields.length >= 16,
+              onClick: () => setFields([...fields, { name: "", type: "text" }])
+            },
+            icon("plus"),
+            t("addField")
+          ),
+          h("small", null, t("fieldHint")),
+          topic && h("small", null, t("reviseHint"))
+        )
+      )
+    );
+  }
+  function WebLinks({ links, selected, toggle, disabled }) {
+    return h(
+      "div",
+      { className: "wc-web-list" },
+      links.map((link) => {
+        const checked = selected?.includes(link.id);
+        return h(
+          toggle ? "label" : "div",
+          { key: link.id },
+          toggle && h("input", {
+            type: "checkbox",
+            checked,
+            disabled: disabled && !checked,
+            onChange: () => toggle(link.id)
+          }),
+          h(
+            "span",
+            null,
+            h("strong", null, new URL(link.url).hostname),
+            toggle && h("small", null, [link.stamp, link.label].filter(Boolean).join(" · ")),
+            h("small", null, link.url)
+          )
+        );
+      })
+    );
+  }
+  function ExtractDialog({
+    t,
+    count,
+    categories,
+    topics,
+    active,
+    filter,
+    request,
+    fail,
+    onClose,
+    created,
+    started
+  }) {
+    const [topic, setTopic] = useState(active || topics[0]?.id || "");
+    const choices = categories.filter((c) => c.count && (!filter.batch || filter.category === c.id));
+    const [groups, setGroups] = useState(
+      () => filter.category ? [filter.category] : filter.chooseGroups && choices.length > 1 ? [] : choices.map((c) => c.id)
+    );
+    const [dates, setDates] = useState({ startDate: filter.startDate, endDate: filter.endDate });
+    const [images, setImages] = useState(false);
+    const [redo, setRedo] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [editor, setEditor] = useState(false);
+    const [estimate, setEstimate] = useState(null);
+    const [confirmWeb, setConfirmWeb] = useState(false);
+    const scope = {
+      topic,
+      groups,
+      images,
+      ...dateParams(dates),
+      redo,
+      keyword: filter.keyword,
+      batch: filter.batch
+    };
+    const key = topic && groups.length && !dateError(dates) ? JSON.stringify(scope) : "";
+    const preview = key && estimate?.key === key ? estimate : null;
+    const selected = preview?.selected ?? [];
+    const links = preview?.links ?? [];
+    const approved = links.filter((link) => selected.includes(link.id));
+    const pending = (preview?.pending ?? 0) + (redo ? 0 : new Set(approved.flatMap((link) => link.processed)).size);
+    const toggle = (id) => setEstimate({
+      ...preview,
+      selected: selected.includes(id) ? selected.filter((n) => n !== id) : [...selected, id]
+    });
+    const [retry, retryPreview] = useState(0);
+    useEffect(() => {
+      setEstimate(null);
+      if (!key) return;
+      let valid = true;
+      const timer = setTimeout(
+        () => request({ action: "preview", ...JSON.parse(key) }).then(
+          (data) => {
+            if (valid) setEstimate({ ...data, key });
+          },
+          (e) => {
+            if (valid) {
+              setEstimate({ key, error: true });
+              fail(e.message);
+            }
+          }
+        ),
+        160
+      );
+      return () => {
+        valid = false;
+        clearTimeout(timer);
+      };
+    }, [key, retry]);
+    const submit = async () => {
+      if (!pending || busy) return;
+      if (selected.length && !confirmWeb) {
+        setConfirmWeb(true);
+        return;
+      }
+      const approval = selected.length ? { token: preview.token, ids: selected } : void 0;
+      setBusy(true);
+      try {
+        started(await request({ action: "start", ...scope, signature: preview.signature, approval }));
+      } catch (e) {
+        setConfirmWeb(false);
+        fail(e.message);
+        setBusy(false);
+        setEstimate(null);
+        retryPreview((n) => n + 1);
+      }
+    };
+    return h(
+      React.Fragment,
+      null,
+      h(
+        Dialog,
+        {
+          t,
+          title: t("extract"),
+          symbol: "ai",
+          onClose,
+          locked: busy,
+          footer: h(
+            React.Fragment,
+            null,
+            h("button", { onClick: onClose, disabled: busy }, t("cancel")),
+            h(
+              "button",
+              { className: "wc-primary", disabled: busy || !pending || !preview?.model, onClick: submit },
+              t("begin")
+            )
+          )
+        },
+        h(
+          "div",
+          { className: "wc-fields" },
+          h(
+            "div",
+            { className: "wc-field" },
+            h("strong", null, t("topic")),
+            h(
+              "div",
+              { className: "wc-bar" },
+              h(
+                "select",
+                {
+                  "aria-label": t("topic"),
+                  value: topic,
+                  disabled: busy,
+                  onChange: (e) => setTopic(Number(e.target.value))
+                },
+                h("option", { disabled: true, value: "" }, t("chooseTopic")),
+                ...topics.map((item) => h("option", { key: item.id, value: item.id }, item.name))
+              ),
+              h("button", { disabled: busy, onClick: () => setEditor(true) }, icon("plus"), t("createTopic"))
+            )
+          ),
+          h(
+            "div",
+            { className: "wc-field" },
+            h(
+              "div",
+              { className: "wc-row wc-between" },
+              h("strong", null, t("groups")),
+              choices.length > 1 && h("small", { className: "wc-grow" }, count("selected", groups.length)),
+              choices.length > 1 && h(
+                "button",
+                {
+                  className: "wc-link",
+                  disabled: busy,
+                  onClick: () => setGroups(groups.length === choices.length ? [] : choices.map((c) => c.id))
+                },
+                t(groups.length === choices.length ? "deselect" : "selectAll")
+              )
+            ),
+            !choices.length ? h("small", null, t("noGroups")) : h(
+              "div",
+              { className: "wc-groups" },
+              ...choices.map(
+                (c) => h(
+                  "label",
+                  { key: c.id },
+                  h("input", {
+                    type: "checkbox",
+                    checked: groups.includes(c.id),
+                    disabled: busy,
+                    onChange: (e) => setGroups(e.target.checked ? [...groups, c.id] : groups.filter((id) => id !== c.id))
+                  }),
+                  c.name
+                )
+              )
+            ),
+            filter.batch && h("small", null, t("onlyBatch")),
+            filter.keyword && h("small", null, t("onlyKeyword"), filter.keyword)
+          ),
+          h(
+            "div",
+            { className: "wc-field" },
+            h("strong", null, t("range")),
+            h(Dates, { t, dates, onChange: setDates, disabled: busy }),
+            dateError(dates) && h("small", { className: "wc-invalid" }, t(dateError(dates)))
+          ),
+          links.length > 0 && h(
+            "div",
+            { className: "wc-field" },
+            h(
+              "div",
+              { className: "wc-row wc-between" },
+              h("strong", null, t("webTitle")),
+              h("small", null, count("selected", selected.length))
+            ),
+            h("small", null, count("webHint", preview.maxSelected)),
+            h(WebLinks, { links, selected, toggle, disabled: selected.length >= preview.maxSelected }),
+            preview.truncated && h("small", null, t("webMore"))
+          ),
+          (preview?.pictures > 0 || images) && h(VisionChoice, { t, images, setImages, busy, pictures: preview?.pictures }),
+          preview?.unsupported && h("small", null, t("webUnsupported")),
+          h(
+            "div",
+            { className: "wc-field" },
+            h(
+              "label",
+              { className: "wc-check" },
+              h("input", {
+                type: "checkbox",
+                checked: redo,
+                disabled: busy,
+                onChange: (e) => setRedo(e.target.checked)
+              }),
+              t("redo")
+            ),
+            key && (preview?.error ? h("button", { onClick: () => retryPreview((n) => n + 1) }, t("refresh")) : !preview ? h("small", null, t("loading")) : h(
+              "div",
+              { className: "wc-estimate" },
+              h("strong", null, count("matches", preview.total), " · ", count("pending", pending)),
+              h(
+                "small",
+                null,
+                !preview.total ? t("noMatch") : !pending ? t(links.length ? "webRedo" : "noPending") : preview.model ? t("disclosure") + preview.model : t("noModel")
+              )
+            ))
+          )
+        )
+      ),
+      confirmWeb && h(
+        Dialog,
+        {
+          t,
+          title: t("webAsk"),
+          symbol: "ai",
+          locked: busy,
+          onClose: () => setConfirmWeb(false),
+          footer: h(
+            React.Fragment,
+            null,
+            h("button", { disabled: busy, onClick: () => setConfirmWeb(false) }, t("cancel")),
+            h("button", { className: "wc-primary", disabled: busy, onClick: submit }, t("webAllow"))
+          )
+        },
+        h(
+          "div",
+          { className: "wc-fields" },
+          h("p", null, t("webNotice")),
+          h(WebLinks, { links: approved }),
+          h(
+            "div",
+            { className: "wc-field" },
+            h("p", null, t("webModel"), preview.model),
+            approved.some((link) => link.url.startsWith("https://www.bilibili.com/video/")) && h("small", null, t("videoHint"))
+          )
+        )
+      ),
+      editor && h(TopicEditor, {
+        t,
+        request,
+        fail,
+        onClose: () => setEditor(false),
+        saved: (id) => {
+          setEditor(false);
+          setTopic(id);
+          created(id);
+        }
+      })
+    );
+  }
+  function VisionChoice({ t, images, setImages, busy, pictures }) {
+    return h(
+      "div",
+      { className: "wc-field" },
+      h(
+        "label",
+        { className: "wc-check" },
+        h("input", {
+          type: "checkbox",
+          checked: images,
+          disabled: busy,
+          onChange: (e) => setImages(e.target.checked)
+        }),
+        t("vision"),
+        pictures > 0 ? ` (${pictures})` : null
+      ),
+      h("small", null, t("visionHint"))
+    );
+  }
+  function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
+    const [groups, setGroups] = useState(topic.auto.map((r) => r.category));
+    const previous = topic.auto[0];
+    const [images, setImages] = useState(previous ? !!previous.images : true);
+    const [model, setModel] = useState(previous?.model ?? "");
+    const [catalog, setCatalog] = useState(null), [retry, setRetry] = useState(0);
+    useEffect(() => {
+      let valid = true;
+      setCatalog(null);
+      request({ action: "models" }).then(
+        (data) => {
+          if (!valid) return;
+          setCatalog(data);
+          setModel((value) => value || data.defaultModel || data.models[0]?.name || "");
+        },
+        (e) => {
+          if (valid) {
+            setCatalog({ models: [] });
+            fail(e.message);
+          }
+        }
+      );
+      return () => {
+        valid = false;
+      };
+    }, [retry]);
+    const available = catalog?.models.some((m) => m.name === model);
+    const [busy, setBusy] = useState(false);
+    const save = async () => {
+      setBusy(true);
+      try {
+        await request({ action: "saveAuto", topic: topic.id, revision: topic.revision, groups, images, model });
+        saved();
+      } catch (e) {
+        fail(e.message);
+        setBusy(false);
+      }
+    };
+    return h(
+      Dialog,
+      {
+        t,
+        title: t("auto"),
+        symbol: "ai",
+        onClose,
+        locked: busy,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { onClick: onClose, disabled: busy }, t("cancel")),
+          h(
+            "button",
+            { className: "wc-primary", disabled: busy || !!groups.length && !available, onClick: save },
+            t("syncSave")
+          )
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "div",
+          { className: "wc-field" },
+          h("strong", null, topic.name),
+          h("p", null, t("autoHint")),
+          h(
+            "label",
+            { className: "wc-field" },
+            t("autoModel"),
+            h(
+              "select",
+              {
+                value: available ? model : "",
+                disabled: busy || !catalog?.models.length,
+                onChange: (e) => setModel(e.target.value)
+              },
+              !available && h("option", { value: "", disabled: true }, !catalog ? t("loading") : model || t("chooseModel")),
+              catalog?.models.map((m) => h("option", { value: m.name, key: m.name }, m.label))
+            )
+          ),
+          catalog && (!available || catalog.partial) && h(
+            "div",
+            { className: "wc-row" },
+            h(
+              "small",
+              { className: "wc-grow" },
+              t(!available ? model ? "modelChanged" : "noModel" : "modelsPartial")
+            ),
+            h(
+              "button",
+              { className: "wc-link", disabled: busy, onClick: () => setRetry((n) => n + 1) },
+              t("refresh")
+            )
+          )
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "div",
+            { className: "wc-row wc-between" },
+            h("strong", null, t("groups")),
+            h(
+              "button",
+              { className: "wc-link", disabled: busy || !groups.length, onClick: () => setGroups([]) },
+              t("autoOff")
+            )
+          ),
+          h(
+            "div",
+            { className: "wc-groups" },
+            categories.map(
+              (c) => h(
+                "label",
+                { key: c.id },
+                h("input", {
+                  type: "checkbox",
+                  checked: groups.includes(c.id),
+                  disabled: busy,
+                  onChange: (e) => setGroups(e.target.checked ? [...groups, c.id] : groups.filter((id) => id !== c.id))
+                }),
+                c.name
+              )
+            )
+          ),
+          h("small", null, t(categories.length ? "autoEmpty" : "noGroups"))
+        ),
+        h(VisionChoice, { t, images, setImages, busy })
+      )
+    );
+  }
+
+  // client/assets/notion.webp
+  var notion_default = "data:image/webp;base64,UklGRrIFAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSGIBAAABkHPbtrE9+97nidnZNjqn9y9wUhklK9tG7ZR20tm201nP+957zg5enjZNREwA4FKUnDRo3rX/sDGzFm8/eO7W6y+5b3eXt4J3KNEBNVr3Gjxq/JxFW/eduPTg7aeM5X6YDCTFHBosf5qxXJUYYxRRJTWSB5ogdYV8w8skKTH8G0VUleVq5OtRQFIAq5iJstqB3FAX6T/1XovQoAhv9ofzQJeMaoEMzM8FPHoFWhXyVBv4nnaogW87O0tkjqeMqf5oZYy57ua6/f/Vy1yrr1Rb/qpGW5jCYMvXustoKkG/LKolJJjMYAopdjKYcknNK4xWfnUG4NH+k4gNed8AAFKMZlADmnEPCqZYwnwlVFUkxlAwCvmqhSvgUpxgXkmqisR/RVn+572tUQjONb7A8uXnx3ePb1w8snf7ivnTxowe1ARwKOpQa+H9n/Hbh8dXzxzes2bB9DEjh/bt0LRhDZSceABWUDggKgQAAHAVAJ0BKjAAMAA+GQqDQSEFV1XVBABhLSACju+zv5x+HP7Jdmx1c9k/2y0An07+4/lx+1X+q1gn+Cf0P8gP6J/ov9VnFPx3+i/kp/d/2X2C/+u/lPzA0Wf+S9Cv+//t/9c9OPzF/kfzI/sn2I/xb+Qf27+s/tV/lv/p9QHUQ/pgoJirwKRzLnIvLem0QFH6Q0mtHp1thvWs/ZHxl9hVi8UEvEJy92xEHUILQUj+Wn3LTeC2AAD+//7FssJghf8wmtT7hV9ZiVMZSy+Uhx69r/SDyk3W9eRNing/yuAdpclVvnuxpOXcbxFplp5Gpgndjz6kX8/RrGZrPwpPk+r/UWL9hHvrryOdwudqY/8J9+73Ku+vVGsGV8aQMQlOpWsprPk2aPTXb2i00cNiSRX5LUbdTnvCocSCTNUtKmOPjm+bPgjNN6t1bC9p89PYdvjl5HO9SwpW9ZZ1DM4U/sKT2mygGqQlzuaXVzZSdXrFFbK8mugulwMjf5LNMC893Gneyigo4gIxzcVl45pbxlqPXCQ8dTj8OgJE5TiTgjRwKRyKQSbM1gX02jUSpKtdIl/puO7p4dgMCwmX3//MSw3M1mIbEz/Chk7SjAdZK0Ewn9Ia/t/PXrGMvGgFRH3mqEIfA9FQDA1Z3/+7VuKkEinXCx68VrZLFsdZ6dkbBnVtrK/7VCIVP4Afl5orHZ9LZkU6J8up//+O1sQ2fWTPW7oSVDmp/g2QUoD2ZsFNtA/4vLK9sgjLyaBaRBm643W/62jujnDBRcjS5ZPBIPX6uAZy/X3vW3mhqX+tX/9n9tGrHmQLlB0BLPdLI/87i57fnTs1wiIQC566K73j/+y8+4BQQ+4KpBd0pQx1mnh9TdK79hC+NRLc3YNxtEyPoQ15YZauk6644jS3xMU4qJi1vZR+TgcS9SoK7ip8jusrX+htpIl//gYCAEkcALIEIf8MjZlMkkkuOxD954o5HfDo6fbCxdsvDZtu/rWqEI9ciscIr3cOqpkw6rD+/TH//0luBhI9OZmVsfQgD5NgAVWn9j3q/l9aUQO92NsscQ8a8/Y9sQX512ev6rNmAC8xngyjcprfpUstLyvM64ebWlaZZna4kHEmKJhqpYt3010QKrdelG6P//rvTrbdrrfdRSsOT7T5I98JzhbZ3TKUlmKzHJ//IeW7YiV3MIST0kuh7iXGya+2YnKGspm9y2F9kigChJHFP/oVgUWeE4DENvxo9QjF//Gxd2r/J3lriOToYDvcNB6T5QzWRh6FbggCTq/X7I8tBynl5S7piqhkbXqPoHT+VSX133bOxQn79h1zO5wJ9GnxEGSGgHKNOOVXmX/5oeX6QPbArPom//5r+F0sjncv5vP75xjOBhKOHOwfwKlu8usamQMuaGc7t3klfv/mgWpq/8EKd5fzp/LwAAA=";
+
+  // client/assets/obsidian.webp
+  var obsidian_default = "data:image/webp;base64,UklGRuAEAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSEMBAAABkGvb1rE9+3y/VVtBm9LWPbDMSOekTWmzsm0nv22b15CR6sd7zrNjnPFeQERMAAAkAaVbDt96+bG8vKKysqq6pvaXNdVVlZUV5eUfX90+um0+kCT4WQQrnn7hf//6ah0gAETkFElTVfvnqmokLyWLQJIST2ga+N+DKt+mJEkSznE20OcsryAJKxkFep3jJuBDULrVUIuF0wx+yGjRThodK/ddpvq6+cqXsbyG5qut2VtPm7f+Dned3gZirz/2Btz1x95A7PXH3kDs9XfE3YC/dm/9bbHX4q23zlv7O2/VV6melA/203wdWhzRc7C1ya1B/WjoTccWRn4i7kAi6S3nvMyxMlUEeV2MzINFHCyBQFD0kaSZhf9oZiSr50MACDJ29Rr/exg8mAPBzwLkbj7/vn1ofHLqn06OD3d8vLS9EEgAAABWUDggdgMAAJASAJ0BKjAAMAA+GQqEQSEFVqvVBABhLYAYVRlHbvvBk8cADbV+YDbOetG9C/y1v2A+EL9gP2q9pm5Z/SB1PJ8f9zzk323QlPhf89n5Z89Hzn/v/cF/l/9E/0f5n9jN7Gf7VOjYn9ECTeR/7h0DOd11HRrZuw3+cMHM7CW62TtNQNHC91nAYs5kDxTCTVlfVK8qoYiaSgzxfzACEQAA/v/+7w/0gJfbeWP5KAgsDBoxUR8gyVo+9Es8+vSr5M00FYJmQcStE5QhT5jDarb9E7uXYf2/zm/7/nTHX1efZIrb/FsQpU1/+S8c1im1v+cpcRDB08S+d0FnnUhhHt8x6cOn5r9an2V13QmS77Jokz8AZSwG4Lmpcaee1OSoszq0oA51f3bW36U5/eL9Eni99x938MadIlKC1rsrJoEVEZz1H5OUh1Vcz/LHJXJ7PkXt8XSNHgB+eT5XXmXyo8N1ZPFxDatr3WK+ue4Ux1SOLP2av/2WlbR83f/hoNFPygGjzFIuIsTqTnkKaX5O6ZqwrdBVG3bxy/u/JubQD4VOw9mnqWF9X/8vysakzYImZmH/w1/wpR5v9R1DNiC2bhTnX5lPzZkdyQMFIja/V0f2L/r4I0viBVO88B//17T1vJZK7wELz+eHl/DSi9Guga9YWPfzTdGMylxV0lnqa/QXyyM0juj2erNMpno5MbpDNqat9P65vpynLjU0WXOTeFRCuWuIrxwSx+2KJG5+JljIqTMlNYF4iFIr3KFYGZ4nA/dVIBP/nW1YAQ/Jv9+aY6jnQAV663kN68p5bi1Rv9xhYJ/BZydbQqlYHYnldRf7BwysL7aNVgvjmvLrYA2V1P/9rkb+n4r1wR+Mz/4a+smxjykhCe52jzKQNJwgaaN5aDxX9T1nPAt6MUcDAWEgAxeuEtneZQPtLmPabtVd3LXTHkfe8m6z1jOfFf+XPYZ+Npdtxb1CizKHwj/8tFkKvWts0amH9jbH6661Qx8is1KracRf5bt7L44Tfkj6crSHSv78knD3NKSPsv0Hp85m3F6yjwSVr8BWsN3bhj/plKyl6UVP2/+Hw3H/MeA5jng/Wf+UtGn+hNHF3tmP8fTFYI0TxwmpHqk8yOJ6vh1weGmDg8o4JDZWuW2S1uXoq45Nk5nqAGQ25F1lQntSC6j/MV/CJ1Y4jwPQAAA=";
+
+  // client/assets/ima.webp
+  var ima_default = "data:image/webp;base64,UklGRoQGAABXRUJQVlA4WAoAAAAQAAAALwAALwAAQUxQSHABAAABkGzbtmk7c+/zYtu2bdu2nXxDWmq2Xcwf2EnJtn7ANs4+e87C8yqmFBETAAAuAVC7Xd9REyZOmjJ1+szZc+bmnj1z+rQpkyZOGNWvfR0AiUPeHui4+dr7fyrGfx9vbOsK+Dw8KuwPyk2SsdAkqdw8UhkegEf9u2KIpIqRjIF61Bgezld6qFQmUz2r6l2CI0plNNVRJOgaM1pRpj7AXgWZDTqCkvcV7UQ9Ld38i2iH+tmmTybTHDiKtjR5mmgpauEcayuWKNpateq/jxXmlplbbG6RuQWisXnm5pqbbW35NFvUgpGU7Un9gq04qMUH0Q71tV2ZW8zsRN4vj+0KdjLthev+O9IK498+8G6HUiup9nuPpOZlBVpg0JU6CeBymp6VsiySZBGRjFkmXWqZ4wC4EnXXvpXBDxvrl3TI7UqU6b762PNXn3//C0Wa/v7y6uWJNT3LlnDINylRqlrL7oPHTJxUpBPHDuneqnqpEglyA1ZQOCDuBAAAcBsAnQEqMAAwAD4VCINBIQY7M78EAFEoAtF/A76PgrvF+xXKGF068vy/Sl26vmN/ZL9M99A64D0AP0z61PyO8Cz4FfMPxS6AH1Y0AP4V9a/oH44fjRrCH8Z/lP4ofuj/m84++Wf0/8h/xg2Q38r/sH5H85LQA/kf8u/xX8n/Yf/HfCT/h/2P9YPYH+O/27/B+4F/FP49/Zv7Z+1X95//n0zdRb+nopsAqS5PWGG/JorYh3sHEpdelplCigShdlHi99Qa5qG2f7DspAz1uBsDgRK1wV4SyF2q/DA4SJAlfMHao4sAAP73KyZMGs/1a0AMOTMf07Uu/YhzVOV1IPig3xTTuW6fzMUGGSxQW90V6KrkpVJWrkfon/8cqyAi2P4t31B57cPYoCHemTP581mpxvhkn1nf+F5MfYCWxECoRC2O0KCy7cJiKbU6rLhCWCkdyYYUu1Ut7Ge9tFwMHxmK/1vX//0WgGlH2PUUa33a07DUAdx1uql3t1fTi5jOIt6Xrcak+0i4aNv51j8MAMtnBwWNJaUSPfZi//2/3nENZO/gvdbPCQbpaq8oWGb0O0/4zpGa1Auf38uMkMByJDqdjfDHNUfC1FUJ3gOL2XgqZ0yccZuXZ/uK8xBCFXLBTe6jlQPJu1xGcNcsZuYjT/+Pn/MtDONiv+lW3Lournl65NthfovWpRyg5ZLkm8Ie3tw409CQAxtLEG//GZC0krpq9L7dMTcB9lB8mX9/ZInsEnaEehkLOQUt3TF0CC47OC38pmsk5VhVJ4fhlbZTcXyrR2CRYFdB50eDNgeunEvRHAqULhC0nAKky6BTU+ljn8dSPLuOXBLs21oodKDSeaST+UFVxaluwTefqhZCUuzpjfpV/FOWjFW7basH9i4/cwmYnVDo5EhWtgjdcrp1WlXfCK6wkRlGQ+Oaus0e4BjiWHtxDTv+cP5VabCnixo1eDh/pvBMVguZCl7aS5chXL0EISV/lISXl533oX740/f1Hh7xpsvym83XU3/T4TJzhBnLP0CEv/T/4uVpvMGCNRFY00fROFaMZaYJxtswHdHytyf38g5JjgP1RfhyE20xqiOJAvFf62fXlq6ABpClHOC7b/g1dYx9j9caNxd1D1VgN6kbT1714A/GZHejmUoxSOW3Yt/X6F3az9gJOCa204GmB4h9U3Yz+Rk7ILzRCOHXU2TwLXfgGVMy6jqDRQ/j4LunQuAhv0ZBc5dvZ0XJsp0e3eMP5m9Fr04sofVOvz+ZvDbUgeMhsFYsIv5t3dgMip9ZUDExrv95H/mr8r3XQKyApioDJabxp0e6LbV1iySfhvRRyeoKxBZoGOwRIrNAFgv4vpPKkCP/yoaXCjo58wkv28M8wpk/fYn+T/K6Mgc1DlRfQT/FeLkX4d5VJLVsg8gGh8Wibb9+S58PVBQfkP//9+R8URylThUhSPXwCtQu9N6UEQ+ZCtGapkxzwwlnInNHof/dMDo10EOfpKyLTWJKSCh3OZfIRhuP87s/Exub//CnKjbWFbY8v+wLhXaeqGyFQKVjNUuJydD3C5xHkgMU0IEWjKDi+fno1TNB90w051COENu73k4VyecEPlO7bcw0bX8mLa59FMg4PV94ONe7alAQivxKkCrb1eryoGQNk6p4xclL/MnH7oQxTEc3KQi+05AGIpo4kQAJobIAAAA=";
+
+  // client/sync.mjs
+  var destinations = {
+    notion: ["Notion", "syncNotion", "notion-create-pages"],
+    obsidian: ["Obsidian", "syncObsidian", "write_note"],
+    ima: ["ima", "syncIma", "upload_file_to_knowledge_base"]
+  };
+  var destinationLogos = {
+    notion: notion_default,
+    obsidian: obsidian_default,
+    ima: ima_default
+  };
+  function DestinationLogo({ kind }) {
+    return h("img", {
+      className: "wc-destination-logo",
+      src: destinationLogos[kind],
+      alt: "",
+      width: 22,
+      height: 22,
+      draggable: false
+    });
+  }
+  function SyncSettings({ t, request, fail, onClose, saved }) {
+    const [config, setConfig] = useState(null);
+    const [busy, setBusy] = useState(false);
+    const load = async () => {
+      setBusy(true);
+      try {
+        const data = await request({ action: "syncConnections" });
+        const targets = Object.keys(destinations).map(
+          (kind) => data.targets.find((target) => target.kind === kind) ?? {
+            kind,
+            enabled: false,
+            name: "",
+            target: kind === "obsidian" ? "微信信息库" : ""
+          }
+        );
+        setConfig({ ...data, targets });
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    useEffect(() => {
+      load();
+    }, []);
+    const edit = (kind, patch) => setConfig({
+      ...config,
+      targets: config.targets.map((item) => item.kind === kind ? { ...item, ...patch } : item)
+    });
+    const save = async () => {
+      if (busy || !config) return;
+      setBusy(true);
+      try {
+        const targets = config.targets.filter((item) => item.enabled || item.name && item.target && !item.draft).map(({ kind, enabled, name, target }) => ({ kind, enabled, name, target }));
+        await request({ action: "syncSettings", targets, revision: config.revision });
+        saved();
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        setBusy(false);
+      }
+    };
+    return h(
+      Dialog,
+      {
+        t,
+        title: t("syncSettings"),
+        symbol: "library",
+        onClose,
+        locked: busy,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { disabled: busy, onClick: onClose }, t("cancel")),
+          h("button", { className: "wc-primary", disabled: busy || !config, onClick: save }, t("syncSave"))
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "div",
+          { className: "wc-row wc-between" },
+          h("span", { className: "wc-grow" }, t("syncHint")),
+          h("button", { className: "wc-link", disabled: busy, onClick: load }, icon("refresh"), t("refresh"))
+        ),
+        config ? h(
+          "div",
+          { className: "wc-destinations" },
+          config.targets.map((item) => {
+            const { kind, name, enabled, target } = item;
+            const [label, hint, tool] = destinations[kind];
+            const choices = config.items.filter((c) => c.kind === kind);
+            const available = choices.some((c) => c.name === name);
+            return h(
+              "div",
+              { className: "wc-destination", key: kind },
+              h(
+                "div",
+                { className: "wc-row wc-between" },
+                h(
+                  "label",
+                  { className: "wc-check" },
+                  h("input", {
+                    type: "checkbox",
+                    checked: enabled,
+                    disabled: busy || !enabled && !choices.length,
+                    onChange: (e) => edit(kind, { enabled: e.target.checked, name: name || choices[0]?.name || "" })
+                  }),
+                  h(DestinationLogo, { kind }),
+                  h("strong", null, label)
+                ),
+                h("small", null, choices.length ? choices.map((c) => c.server).join(" · ") : t("syncMissing"))
+              ),
+              !choices.length && h("small", null, tool),
+              enabled && h(
+                React.Fragment,
+                null,
+                h(
+                  "select",
+                  {
+                    "aria-label": `${label} ${t("syncConnection")}`,
+                    disabled: busy || !choices.length,
+                    value: name,
+                    onChange: (e) => edit(kind, { name: e.target.value, draft: true })
+                  },
+                  !available && h("option", { value: name, disabled: true }, name || t("syncMissing")),
+                  choices.map((c) => h("option", { value: c.name, key: c.name }, c.server))
+                ),
+                h("small", null, t(hint)),
+                h("input", {
+                  "aria-label": `${label} ${t("syncLocation")}`,
+                  type: "text",
+                  value: target,
+                  disabled: busy || !available,
+                  placeholder: t(hint),
+                  onChange: (e) => edit(kind, { target: e.target.value, draft: true })
+                })
+              )
+            );
+          })
+        ) : h("small", null, t("loading")),
+        config?.targets.some((c) => !config.items.some((i) => i.kind === c.kind)) && h("small", null, t("syncHelp"))
+      )
+    );
+  }
+  async function download(request, fail, topic, ids) {
+    try {
+      const { items } = await request({ action: "syncPreview", topic: topic.id, ids, name: "markdown" });
+      const url = URL.createObjectURL(
+        new Blob([items.map((i) => i.text).join("\n---\n\n")], { type: "text/markdown;charset=utf-8" })
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${topic.name.replace(/[\\/:*?"<>|]/g, "_")}-${items.length}.md`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3e4);
+    } catch (e) {
+      fail(e.message);
+    }
+  }
+  function SyncDialog({ t, request, fail, onClose, topic, ids }) {
+    const [config, setConfig] = useState(null);
+    const [settings, setSettings] = useState(false);
+    const [source, setSource] = useState(false);
+    const [selected, setSelected] = useState([]);
+    const [retry, setRetry] = useState(false);
+    const [preview, setPreview] = useState(null);
+    const [progress, setProgress] = useState(null);
+    const stop = useRef(false);
+    const running = progress && !progress.done;
+    const load = async () => {
+      setPreview(null);
+      setConfig(null);
+      setSelected([]);
+      try {
+        const data = await request({ action: "syncConnections" });
+        const targets = data.targets.filter((item) => item.enabled).map((item) => ({ ...item, connection: data.items.find((c) => c.name === item.name) }));
+        setConfig({ ...data, targets });
+        setSelected(targets.filter((c) => c.connection).map((c) => c.name));
+      } catch (e) {
+        onClose();
+        fail(e.message);
+      }
+    };
+    useEffect(() => {
+      load();
+    }, []);
+    useEffect(() => {
+      let valid = true;
+      setPreview(null);
+      setRetry(false);
+      if (!selected.length || !config) return;
+      Promise.all(
+        selected.map(async (name) => ({
+          name,
+          ...await request({
+            action: "syncPreview",
+            name,
+            topic: topic.id,
+            ids,
+            source,
+            revision: config.revision
+          })
+        }))
+      ).then(
+        (plans) => {
+          if (!valid) return;
+          if (plans.some((plan) => plan.items.some((item, i) => item.digest !== plans[0].items[i].digest))) {
+            setSelected([]);
+            fail(t("syncChanged"));
+            return;
+          }
+          setPreview(plans);
+        },
+        (e) => {
+          if (valid) {
+            setSelected([]);
+            fail(e.message);
+          }
+        }
+      );
+      return () => {
+        valid = false;
+      };
+    }, [selected, source, config]);
+    const tasks = (preview || []).flatMap(
+      (plan) => plan.items.map((item) => ({ ...item, name: plan.name, token: plan.token }))
+    );
+    const canSend = (item) => item.state === "ready" || retry && item.state === "unknown";
+    const pending = tasks.filter(canSend);
+    const send = async () => {
+      if (progress || !pending.length) return;
+      stop.current = false;
+      const results = {}, blocked = /* @__PURE__ */ new Set();
+      setProgress({ results, done: false });
+      for (const item of pending) {
+        if (stop.current) break;
+        if (blocked.has(item.name)) continue;
+        const key = `${item.name}:${item.id}`;
+        try {
+          results[key] = await request({ action: "syncSend", token: item.token, id: item.id, retry });
+        } catch (e) {
+          results[key] = { error: e.message };
+          blocked.add(item.name);
+        }
+        setProgress({ results: { ...results }, done: false });
+      }
+      setProgress({ results, done: true });
+    };
+    return h(
+      React.Fragment,
+      null,
+      h(
+        Dialog,
+        {
+          t,
+          title: t(progress?.done ? "syncDone" : "sync"),
+          symbol: "library",
+          onClose,
+          locked: running,
+          footer: h(
+            React.Fragment,
+            null,
+            running ? h(
+              "button",
+              {
+                onClick: () => {
+                  stop.current = true;
+                  setProgress({ ...progress, stopping: true });
+                },
+                disabled: progress.stopping
+              },
+              t(progress.stopping ? "syncStopping" : "syncStop")
+            ) : h("button", { onClick: onClose }, t(progress ? "close" : "cancel")),
+            !progress && h("button", { className: "wc-primary", disabled: !pending.length, onClick: send }, t("syncConfirm"))
+          )
+        },
+        !config ? t("loading") : h(
+          "div",
+          { className: "wc-fields" },
+          h(
+            "div",
+            { className: "wc-field" },
+            h(
+              "div",
+              { className: "wc-row wc-between" },
+              h("strong", null, t("syncChoose")),
+              !progress && h("button", { className: "wc-link", onClick: () => setSettings(true) }, t("syncSettings"))
+            ),
+            !config.targets.some((item) => item.connection) && h("small", null, t("syncEmpty")),
+            config.targets.filter((c) => !progress || selected.includes(c.name)).map((c) => {
+              const entries = tasks.filter((i) => i.name === c.name);
+              const sent = entries.filter(
+                (i) => progress?.results[`${i.name}:${i.id}`]?.state === "sent"
+              ).length;
+              const skipped = entries.filter(
+                (i) => i.state === "synced" || progress?.results[`${i.name}:${i.id}`]?.state === "synced"
+              ).length;
+              const unknown = entries.filter(
+                (i) => progress?.results[`${i.name}:${i.id}`]?.error || i.state === "unknown" && !canSend(i)
+              ).length;
+              const unsent = entries.length - sent - skipped - unknown;
+              return h(
+                "div",
+                { className: "wc-destination", key: c.kind },
+                h(
+                  "label",
+                  { className: "wc-check" },
+                  h("input", {
+                    type: "checkbox",
+                    checked: selected.includes(c.name),
+                    disabled: !!progress || !c.connection,
+                    onChange: (e) => setSelected(
+                      e.target.checked ? [...selected, c.name] : selected.filter((n) => n !== c.name)
+                    )
+                  }),
+                  h(DestinationLogo, { kind: c.kind }),
+                  destinations[c.kind][0]
+                ),
+                h("small", null, c.connection?.server || t("syncMissing"), " · ", c.target),
+                entries.length > 0 && h(
+                  "small",
+                  null,
+                  t(progress ? "syncSent" : "syncReady"),
+                  " ",
+                  progress ? sent : entries.filter(canSend).length,
+                  " · ",
+                  t("syncSkipped"),
+                  " ",
+                  skipped,
+                  unknown > 0 && ` · ${t("syncUnknown")} ${unknown}`,
+                  progress?.done && unsent > 0 && ` · ${t("syncUnsent")} ${unsent}`
+                ),
+                entries.map((i) => {
+                  const error = progress?.results[`${i.name}:${i.id}`]?.error;
+                  return error && h("p", { className: "wc-invalid", role: "alert", key: i.id }, i.title, " · ", error);
+                })
+              );
+            })
+          ),
+          !progress && h(
+            "div",
+            { className: "wc-field" },
+            h(
+              "label",
+              { className: "wc-check" },
+              h("input", { type: "checkbox", checked: source, onChange: (e) => setSource(e.target.checked) }),
+              t("syncSource")
+            ),
+            h("small", null, t("syncScope")),
+            h("small", null, t("syncVersion")),
+            tasks.some((item) => item.state === "unknown") && h(
+              "label",
+              { className: "wc-check" },
+              h("input", { type: "checkbox", checked: retry, onChange: (e) => setRetry(e.target.checked) }),
+              t("syncRetry")
+            )
+          ),
+          selected.length > 0 && (!preview ? t("loading") : h(
+            "div",
+            { className: "wc-field" },
+            h("strong", null, t("syncPreview"), " · ", topic.name, " (", ids.length, ")"),
+            !progress && !pending.length && h("small", null, t("syncPending")),
+            h(
+              "div",
+              { className: "wc-sync-preview" },
+              preview[0].items.map(
+                (item) => h(
+                  "details",
+                  { key: item.id, open: ids.length === 1 },
+                  h("summary", null, item.title),
+                  h("pre", null, item.text)
+                )
+              )
+            )
+          )),
+          running && h(
+            "div",
+            { role: "status" },
+            t("syncBusy"),
+            " ",
+            Object.keys(progress.results).length,
+            " / ",
+            pending.length
+          )
+        )
+      ),
+      settings && h(SyncSettings, {
+        t,
+        request,
+        fail,
+        onClose: () => setSettings(false),
+        saved: () => {
+          setSettings(false);
+          load();
+        }
+      })
+    );
+  }
+
+  // client/information.mjs
+  var senderOf = (row, t) => row.deleted ? t("deleted") : row.sender || t("legacy");
+  function summaryFields(fields, keyword) {
+    const compact = fields.filter((f) => f.type === "text" && f.value && f.value.length <= 36);
+    const match = keyword && fields.find((f) => f.value?.includes(keyword));
+    if (!match) return compact.slice(0, 3);
+    const index = match.value.indexOf(keyword);
+    const from = Math.max(0, index - 10), to = index + keyword.length + 16;
+    const value = (from ? "…" : "") + match.value.slice(from, to) + (to < match.value.length ? "…" : "");
+    return [{ ...match, value }, ...compact.filter((f) => f !== match).slice(0, 2)];
+  }
+  function Star({ t, info, toggle }) {
+    const label = t(info.favorite ? "unstar" : "favorite");
+    return h(
+      "button",
+      {
+        className: "wc-star",
+        title: label,
+        "aria-label": label,
+        "aria-pressed": info.favorite,
+        onClick: () => toggle(info)
+      },
+      info.favorite ? "★" : "☆"
+    );
+  }
+  function Labels({ t, info }) {
+    return h(
+      "span",
+      { className: "wc-tags" },
+      info.tags.map((tag) => h("span", { className: "wc-tag", key: tag }, tag)),
+      info.edited && h("span", null, t("edited"))
+    );
+  }
+  function InfoEditor({ t, info, available, request, fail, onClose, saved }) {
+    const [title, setTitle] = useState(info.title), [summary, setSummary] = useState(info.summary);
+    const [values, setValues] = useState(info.fields.map((f) => f.value ?? ""));
+    const [text, setText] = useState(info.tags.join("，")), [busy, setBusy] = useState(false);
+    const tags = [
+      ...new Set(
+        text.split(/[,，]/).map((s) => s.trim()).filter(Boolean)
+      )
+    ];
+    const save = async () => {
+      setBusy(true);
+      try {
+        const row = await request({
+          action: "editInfo",
+          info: info.id,
+          topic: info.topic,
+          revision: info.revision,
+          title,
+          summary,
+          values,
+          tags
+        });
+        saved({ ...info, ...row });
+      } catch (e) {
+        fail(e.message);
+        setBusy(false);
+      }
+    };
+    return h(
+      Dialog,
+      {
+        t,
+        title: t("editInfo"),
+        symbol: "library",
+        onClose,
+        locked: busy,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { disabled: busy, onClick: onClose }, t("cancel")),
+          h(
+            "button",
+            { className: "wc-primary", disabled: busy || !title.trim() || !summary.trim(), onClick: save },
+            t("saveInfo")
+          )
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "label",
+          { className: "wc-field" },
+          t("infoName"),
+          h("input", { value: title, maxLength: 160, disabled: busy, onChange: (e) => setTitle(e.target.value) })
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "label",
+            { className: "wc-field" },
+            t("tags"),
+            h("input", {
+              value: text,
+              disabled: busy,
+              placeholder: t("tagHint"),
+              onChange: (e) => setText(e.target.value)
+            })
+          ),
+          h(
+            "div",
+            { className: "wc-row" },
+            available.filter((tag) => !tags.includes(tag)).slice(0, 10).map(
+              (tag) => h(
+                "button",
+                {
+                  key: tag,
+                  className: "wc-link",
+                  disabled: busy,
+                  onClick: () => setText([...tags, tag].join("，"))
+                },
+                "+ ",
+                tag
+              )
+            )
+          )
+        ),
+        h(
+          "label",
+          { className: "wc-field" },
+          t("summary"),
+          h("textarea", {
+            value: summary,
+            maxLength: 1e3,
+            disabled: busy,
+            onChange: (e) => setSummary(e.target.value)
+          })
+        ),
+        info.fields.map(
+          (f, i) => h(
+            "label",
+            { key: f.name, className: "wc-field" },
+            f.name,
+            h(f.type === "long" || values[i].includes("\n") ? "textarea" : "input", {
+              value: values[i],
+              disabled: busy,
+              maxLength: 4e3,
+              onChange: (e) => setValues(values.map((v, n) => n === i ? e.target.value : v))
+            })
+          )
+        )
+      )
+    );
+  }
+  function Compare({ t, topic, selection, request, fail, onClose, saved }) {
+    const [pairs, setPairs] = useState(selection ? [selection] : null), [index, setIndex] = useState(0);
+    const [primary, setPrimary] = useState(0), [busy, setBusy] = useState(false);
+    useEffect(() => {
+      if (selection) return;
+      let active = true;
+      request({ action: "similar", topic: topic.id }).then(
+        ({ pairs: pairs2, items }) => {
+          const byId = new Map(items.map((item) => [item.id, item]));
+          if (active) setPairs(pairs2.map((ids) => ids.map((id) => byId.get(id))));
+        },
+        (e) => {
+          if (active) {
+            onClose();
+            fail(e.message);
+          }
+        }
+      );
+      return () => {
+        active = false;
+      };
+    }, []);
+    const pair = pairs?.[index];
+    const move = (n) => {
+      setIndex(n);
+      setPrimary(0);
+    };
+    const save = async () => {
+      setBusy(true);
+      const records = [pair[primary], pair[1 - primary]].map(({ id, revision }) => ({ id, revision }));
+      try {
+        await request({ action: "mergeInfo", topic: topic.id, records });
+        saved();
+      } catch (e) {
+        setBusy(false);
+        fail(e.message);
+      }
+    };
+    return h(
+      Dialog,
+      {
+        t,
+        title: t("mergeCheck"),
+        symbol: "library",
+        wide: true,
+        onClose,
+        locked: busy,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { disabled: busy, onClick: onClose }, t("cancel")),
+          pair && h("button", { className: "wc-primary", disabled: busy, onClick: save }, t("mergeConfirm"))
+        )
+      },
+      !pairs ? t("loading") : !pair ? t("noPairs") : h(
+        "div",
+        { className: "wc-fields" },
+        pairs.length > 1 && h(
+          "div",
+          { className: "wc-row wc-between" },
+          h("button", { disabled: busy || !index, onClick: () => move(index - 1) }, t("previous")),
+          `${index + 1} / ${pairs.length}`,
+          h(
+            "button",
+            { disabled: busy || index === pairs.length - 1, onClick: () => move(index + 1) },
+            t("next")
+          )
+        ),
+        h(
+          "div",
+          { className: "wc-compare" },
+          pair.map(
+            (item, i) => h(
+              "section",
+              { className: "wc-field" + (primary === i ? " wc-main" : ""), key: item.id },
+              h(
+                "button",
+                { disabled: busy, "aria-pressed": primary === i, onClick: () => setPrimary(i) },
+                primary === i && icon("check"),
+                t(primary === i ? "primary" : "makePrimary")
+              ),
+              h("strong", null, item.title),
+              h("small", null, senderOf(item, t), " · ", item.groupName, " · ", item.stamp),
+              h(Labels, { t, info: item }),
+              h("p", null, item.summary),
+              item.fields.map(
+                (f) => h("p", { key: f.name }, h("small", null, f.name, " · "), f.value || t("missingValue"))
+              )
+            )
+          )
+        ),
+        h("small", null, t("mergeRule"))
+      )
+    );
+  }
+  function Grid({ t, items, check, open, toggle }) {
+    const fields = [...new Set(items.flatMap((i) => i.fields.map((f) => f.name)))];
+    const columns = [t("infoName"), t("author"), t("groups"), t("range"), ...fields, t("tags"), t("summary")];
+    return h(
+      "div",
+      { className: "wc-grid" },
+      h(
+        "table",
+        null,
+        h(
+          "thead",
+          null,
+          h(
+            "tr",
+            null,
+            columns.map((name, i) => h("th", { key: i }, name))
+          )
+        ),
+        h(
+          "tbody",
+          null,
+          items.map((info) => {
+            const values = new Map(info.fields.map((f) => [f.name, f.value]));
+            const posts = info.posts.length ? info.posts : [info];
+            const cells = [
+              [...new Set(posts.map((p) => senderOf(p, t)))].join("、"),
+              [...new Set(posts.map((p) => p.groupName))].join("、"),
+              posts.at(-1).stamp,
+              ...fields.map((name) => values.get(name)),
+              info.tags.join("、"),
+              info.summary
+            ];
+            return h(
+              "tr",
+              { key: info.id },
+              h(
+                "td",
+                null,
+                h(
+                  "div",
+                  { className: "wc-bar" },
+                  check(info),
+                  h(Star, { t, info, toggle }),
+                  h("button", { className: "wc-link", onClick: () => open(info), title: info.title }, info.title)
+                )
+              ),
+              cells.map((cell, i) => h("td", { key: i, title: cell || "" }, cell || "—"))
+            );
+          })
+        )
+      )
+    );
+  }
+  function Details({ t, info, onClose, request, remove, fail, sync, toggle, edit, count }) {
+    const [photo, setPhoto] = useState(null);
+    const posts = info.posts;
+    const [context, setContext] = useState(false);
+    const [sources, setSources] = useState(null);
+    useEffect(() => {
+      let valid = true;
+      request({ action: "sources", info: info.id, context }).then(
+        ({ items }) => {
+          if (valid) setSources(items);
+        },
+        (e) => {
+          if (valid) {
+            onClose();
+            fail(e.message);
+          }
+        }
+      );
+      return () => {
+        valid = false;
+      };
+    }, [info.id, context]);
+    return h(
+      Dialog,
+      {
+        t,
+        drawer: true,
+        symbol: "library",
+        title: t("infoDetail"),
+        onClose,
+        footer: h(
+          React.Fragment,
+          null,
+          h("button", { className: "wc-link wc-danger-link", onClick: remove }, t("deleteInfo")),
+          h("button", { onClick: edit }, t("editInfo")),
+          h("button", { className: "wc-primary", onClick: sync }, t("sync")),
+          h("button", { onClick: onClose }, t("close"))
+        )
+      },
+      h(
+        "div",
+        { className: "wc-fields" },
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "div",
+            { className: "wc-bar" },
+            h("h2", { className: "wc-grow" }, info.title),
+            h(Star, { t, info, toggle })
+          ),
+          h(Labels, { t, info }),
+          h("pre", null, info.summary)
+        ),
+        h(
+          "dl",
+          { className: "wc-facts" },
+          ...info.fields.map(
+            (f) => h(React.Fragment, { key: f.name }, h("dt", null, f.name), h("dd", null, f.value || t("missingValue")))
+          )
+        ),
+        posts.length > 0 && h(
+          "div",
+          { className: "wc-field" },
+          h("strong", null, t("history"), " · ", count("posts", posts.length)),
+          h("small", null, posts[0].stamp, " — ", posts.at(-1).stamp),
+          h(
+            "small",
+            null,
+            count("people", new Set(posts.map((p) => p.sender).filter(Boolean)).size),
+            " · ",
+            count("groupTotal", new Set(posts.map((p) => p.groupName)).size)
+          ),
+          posts.map((p) => h("small", { key: p.id }, p.stamp, " · ", senderOf(p, t), " · ", p.groupName))
+        ),
+        photo && h(
+          Dialog,
+          { t, title: t("image"), wide: true, symbol: "chat", onClose: () => setPhoto(null) },
+          h(Photo, { row: photo, t, request })
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h("strong", null, t("author"), " · ", senderOf(info, t)),
+          h("small", null, info.groupName, " · ", info.stamp || t("unknown")),
+          h("small", null, t("extracted"), " · ", new Date(info.extracted).toLocaleString())
+        ),
+        h(
+          "div",
+          { className: "wc-field" },
+          h(
+            "div",
+            { className: "wc-row wc-between" },
+            h("strong", null, t("source")),
+            h(
+              "button",
+              { className: "wc-link", "aria-pressed": context, onClick: () => setContext(!context) },
+              t(context ? "hideContext" : "context")
+            )
+          ),
+          !sources ? t("loading") : sources.map(
+            (m) => h(
+              "div",
+              { key: m.id, className: "wc-source" + (m.source ? " wc-cited" : "") },
+              h("small", null, senderOf(m, t), " · ", m.groupName, " · ", m.stamp || t("unknown")),
+              !m.deleted && (m.picture ? h(Photo, { t, row: m, request, open: setPhoto }) : h("pre", null, m.body)),
+              m.pages?.map(
+                (page) => h(
+                  "details",
+                  { key: page.url },
+                  h("summary", null, t("webSource"), " · ", new URL(page.url).hostname),
+                  h("small", null, page.url),
+                  h("pre", null, page.excerpt)
+                )
+              )
+            )
+          )
+        )
+      )
+    );
+  }
+  function Information({
+    t,
+    count,
+    topic,
+    categories,
+    request,
+    fail,
+    open,
+    edit,
+    refresh,
+    extractNow,
+    running,
+    scroller,
+    sync,
+    toggle,
+    automatic,
+    saved
+  }) {
+    const [filter, setFilter] = useState({ ...allDates, category: null, keyword: "", limit: 50, page: 1 });
+    const [keyword, setKeyword] = useState("");
+    const [dates, setDates] = useState(allDates);
+    const [result, setResult] = useState(null);
+    const [table, setTable] = useState(false), [compare, setCompare] = useState(null), [exporting, setExporting] = useState(false);
+    const lastFilter = useRef(null);
+    const check = (info) => h("input", {
+      type: "checkbox",
+      "aria-label": info.title,
+      checked: checked.includes(info.id),
+      onChange: (e) => setChecked(e.target.checked ? [...checked, info.id] : checked.filter((id) => id !== info.id))
+    });
+    const excel = async () => {
+      if (!checked.length || exporting) return;
+      setExporting(true);
+      try {
+        const blob = await request({
+          action: "excel",
+          topic: topic.id,
+          ...filter,
+          ...dateParams(filter),
+          ids: checked
+        });
+        const link = document.createElement("a"), url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = topic.name.replace(/[\\/:*?"<>|]/g, "_") + "-" + checked.length + ".xlsx";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 3e4);
+      } catch (e) {
+        fail(e.message);
+      } finally {
+        setExporting(false);
+      }
+    };
+    const [checked, setChecked] = useState([]);
+    useEffect(() => {
+      let valid = true;
+      const changed = lastFilter.current !== filter;
+      lastFilter.current = filter;
+      if (changed) {
+        setChecked([]);
+        setResult(null);
+      }
+      request({ action: "information", topic: topic.id, ...filter, ...dateParams(filter) }).then(
+        (data) => {
+          if (valid) {
+            setResult(data);
+            setChecked((old) => old.filter((id) => data.items.some((i) => i.id === id)));
+            if (changed && scroller.current) scroller.current.scrollTop = 0;
+          }
+        },
+        (e) => {
+          if (valid) fail(e.message);
+        }
+      );
+      return () => {
+        valid = false;
+      };
+    }, [topic.id, filter, refresh]);
+    const search = (category, value, range = dates) => {
+      if (dateError(range)) return fail(t(dateError(range)));
+      setKeyword(value);
+      setDates(range);
+      setFilter({ ...filter, ...range, category, keyword: value.trim(), page: 1 });
+    };
+    const clear = () => {
+      setDates(allDates);
+      setKeyword("");
+      setFilter({ ...allDates, category: null, keyword: "", page: 1, limit: filter.limit });
+    };
+    return h(
+      "div",
+      { className: "wc-info" },
+      compare && h(Compare, {
+        t,
+        request,
+        topic,
+        fail,
+        selection: compare.items,
+        onClose: () => setCompare(null),
+        saved: () => {
+          setCompare(null);
+          setChecked([]);
+          saved();
+        }
+      }),
+      h(
+        "div",
+        { className: "wc-filters" },
+        h(
+          "div",
+          { className: "wc-row wc-between wc-topic-title" },
+          h("h2", { className: "wc-grow" }, topic.name),
+          h(
+            "button",
+            { className: "wc-link", onClick: automatic },
+            t("auto"),
+            topic.auto.length ? ` · ${topic.auto.length}` : ""
+          ),
+          h("button", { className: "wc-link", disabled: running, onClick: edit }, t("editTopic"))
+        ),
+        h(
+          "form",
+          {
+            className: "wc-search",
+            onSubmit: (e) => {
+              e.preventDefault();
+              search(filter.category, keyword);
+            }
+          },
+          h(
+            "select",
+            {
+              "aria-label": t("groups"),
+              value: filter.category || "",
+              onChange: (e) => search(Number(e.target.value) || null, keyword)
+            },
+            h("option", { value: "" }, t("all")),
+            ...categories.map((c) => h("option", { key: c.id, value: c.id }, c.name))
+          ),
+          h(
+            "label",
+            null,
+            icon("search"),
+            h("input", {
+              type: "search",
+              value: keyword,
+              maxLength: 500,
+              placeholder: t("infoSearch"),
+              "aria-label": t("infoSearch"),
+              onChange: (e) => {
+                setKeyword(e.target.value);
+                if (!e.target.value && filter.keyword) search(filter.category, "");
+              }
+            })
+          ),
+          h("button", null, t("search")),
+          h(Dates, {
+            t,
+            dates,
+            onChange: (range) => {
+              setDates(range);
+              if (!dateError(range)) search(filter.category, keyword, range);
+            }
+          })
+        ),
+        h(
+          "div",
+          { className: "wc-row wc-tools" },
+          h(
+            "select",
+            {
+              "aria-label": t("tags"),
+              value: filter.tag || "",
+              onChange: (e) => setFilter({ ...filter, tag: e.target.value, page: 1 })
+            },
+            h("option", { value: "" }, t("allTags")),
+            [...new Set([filter.tag, ...result?.tags ?? []].filter(Boolean))].map(
+              (tag) => h("option", { value: tag, key: tag }, tag)
+            )
+          ),
+          h(
+            "label",
+            { className: "wc-check" },
+            h("input", {
+              type: "checkbox",
+              checked: !!filter.favorite,
+              onChange: (e) => setFilter({ ...filter, favorite: e.target.checked, page: 1 })
+            }),
+            t("onlyStars")
+          ),
+          (filter.favorite || filter.tag || filter.category || filter.keyword || filter.startDate) && h("button", { className: "wc-link", onClick: clear }, t("clear")),
+          h("div", { className: "wc-grow" }),
+          topic.count > 1 && h("button", { className: "wc-link", onClick: () => setCompare({}) }, t("similar")),
+          h(
+            "div",
+            { className: "wc-toggle" },
+            ["list", "table"].map(
+              (key, i) => h("button", { key, "aria-pressed": table === !!i, onClick: () => setTable(!!i) }, t(key))
+            )
+          )
+        ),
+        result?.total > 0 && h(
+          "div",
+          { className: "wc-row wc-sync-bar" },
+          h(
+            "label",
+            { className: "wc-check" },
+            h("input", {
+              type: "checkbox",
+              checked: checked.length === result.items.length,
+              onChange: (e) => setChecked(e.target.checked ? result.items.map((i) => i.id) : [])
+            }),
+            t("syncPage"),
+            checked.length > 0 && ` (${checked.length})`
+          ),
+          checked.length === 2 && h(
+            "button",
+            {
+              className: "wc-link",
+              onClick: () => setCompare({ items: result.items.filter((i) => checked.includes(i.id)) })
+            },
+            t("merge")
+          ),
+          h(
+            "button",
+            {
+              className: "wc-link",
+              disabled: !checked.length || exporting,
+              onClick: excel,
+              title: t("excelPick")
+            },
+            t("excel")
+          ),
+          h(
+            "button",
+            {
+              className: "wc-link",
+              disabled: !checked.length,
+              onClick: () => download(request, fail, topic, checked)
+            },
+            t("syncLocal")
+          ),
+          h("button", { className: "wc-ai", disabled: !checked.length, onClick: () => sync(checked) }, t("sync"))
+        )
+      ),
+      !result ? h("small", null, t("loading")) : !result.total ? h(
+        "div",
+        { className: "wc-empty" },
+        icon("library", 56),
+        h("h2", null, t(topic.count ? "noMatch" : "noInfo")),
+        topic.count ? h("button", { className: "wc-link", onClick: clear }, t("clear")) : h("button", { className: "wc-link", disabled: running, onClick: extractNow }, t("extract"))
+      ) : h(
+        React.Fragment,
+        null,
+        table ? h(Grid, { t, items: result.items, check, open: (info) => open(info, result.tags), toggle }) : result.items.map(
+          (info) => h(
+            "div",
+            { className: "wc-pick", key: info.id },
+            h("label", null, check(info)),
+            h(
+              "button",
+              { className: "wc-insight", onClick: () => open(info, result.tags) },
+              h("strong", null, highlight(info.title, filter.keyword)),
+              h(Labels, { t, info }),
+              h("span", { className: "wc-excerpt" }, highlight(info.summary, filter.keyword)),
+              h(
+                "span",
+                { className: "wc-tags" },
+                ...summaryFields(info.fields, filter.keyword).map(
+                  (f) => h("span", { key: f.name }, f.name, " · ", highlight(f.value, filter.keyword))
+                )
+              ),
+              h(
+                "small",
+                null,
+                highlight(senderOf(info, t), filter.keyword),
+                " · ",
+                info.groupName,
+                " · ",
+                info.stamp || t("unknown"),
+                " · ",
+                count("sourceCount", info.sources),
+                info.posts.length ? " · " + count("posts", info.posts.length) : ""
+              )
+            ),
+            h(Star, { t, info, toggle })
+          )
+        ),
+        h(Pagination, {
+          t,
+          count,
+          result,
+          limit: filter.limit,
+          change: (page, limit = filter.limit) => setFilter({ ...filter, page, limit })
+        })
+      )
+    );
+  }
+
+  // client/styles.css
+  var styles_default = ".wc-root {\n  --bg: var(--dsw-alias-bg-base, #fff);\n  --ink: var(--dsw-alias-label-primary, #1f252c);\n  --muted: var(--dsw-alias-label-secondary, #626b7a);\n  --line: var(--dsw-alias-border-l1, #e7e9ed);\n  --edge: var(--dsw-alias-border-l2, #d5d9e0);\n  --accent: var(--dsw-alias-brand-primary, #3069da);\n  --soft: color-mix(in srgb, var(--ink) 4%, var(--bg));\n  --tint: color-mix(in srgb, var(--accent) 9%, var(--bg));\n  --danger: var(--dsw-alias-state-error-primary, #c43d42);\n  container: collect / inline-size;\n  height: 100%;\n  min-width: 0;\n  overflow: auto;\n  background: var(--bg);\n  color: var(--ink);\n  font-family: inherit;\n  font-size: 14px;\n  line-height: 1.55;\n  scrollbar-gutter: stable;\n}\n.wc-root * {\n  box-sizing: border-box;\n  min-width: 0;\n}\n.wc-root :is(h1, h2, h3, p, pre) {\n  margin: 0;\n}\n.wc-root h1 {\n  font-size: 22px;\n  line-height: 1.4;\n  letter-spacing: -0.5px;\n  font-weight: 650;\n}\n.wc-root h2 {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-root h3 {\n  font-size: 14px;\n  font-weight: 600;\n}\n.wc-root :is(p, pre, strong, small) {\n  overflow-wrap: anywhere;\n}\n.wc-root pre {\n  white-space: pre-wrap;\n  font: inherit;\n  line-height: 1.8;\n  user-select: text;\n}\n.wc-root small,\n.wc-sub {\n  font-size: 13px;\n  color: var(--muted);\n}\n.wc-wrap {\n  max-width: 1000px;\n  margin: auto;\n  padding: 0 32px 24px;\n  padding-left: max(32px, var(--dsh-frame-leading-clearance, 0px));\n}\n.wc-root :is(button, input, select, textarea) {\n  background: var(--bg);\n  border: 1px solid var(--edge);\n  border-radius: 9px;\n  padding: 8px 11px;\n  min-height: 36px;\n  color: var(--ink);\n  font: inherit;\n  line-height: 1.4;\n}\n.wc-root :is(input, select, textarea) {\n  width: 100%;\n  caret-color: var(--accent);\n}\n.wc-root textarea {\n  resize: vertical;\n  min-height: 92px;\n  line-height: 1.65;\n  display: block;\n}\n.wc-root input::placeholder,\n.wc-root textarea::placeholder {\n  color: var(--muted);\n  opacity: 0.85;\n}\n.wc-root button {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  padding: 7px 13px;\n  cursor: pointer;\n  white-space: nowrap;\n  font-weight: 500;\n  transition:\n    background 0.15s,\n    transform 0.15s,\n    border-color 0.15s;\n}\n.wc-root button:enabled:hover {\n  background: var(--soft);\n  border-color: var(--muted);\n}\n.wc-root button:enabled:active {\n  transform: scale(0.98);\n}\n.wc-root :disabled {\n  opacity: 0.52;\n  cursor: default;\n}\n.wc-root :focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n.wc-root svg {\n  flex: none;\n}\n.wc-root .wc-primary {\n  color: #fff;\n  background: var(--accent);\n  border-color: transparent;\n}\n.wc-root .wc-primary:enabled:hover {\n  background: color-mix(in srgb, var(--accent), black 12%);\n  border-color: transparent;\n}\n.wc-root .wc-quiet {\n  background: transparent;\n  border-color: transparent;\n  color: var(--muted);\n  padding-inline: 8px;\n}\n.wc-root .wc-quiet:enabled:hover {\n  border-color: transparent;\n  color: var(--ink);\n}\n.wc-row,\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-bar,\n.wc-nav,\n.wc-search {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n}\n.wc-actions,\n.wc-heading,\n.wc-meta,\n.wc-row {\n  flex-wrap: wrap;\n}\n.wc-heading,\n.wc-between,\n.wc-nav {\n  justify-content: space-between;\n}\n.wc-grow {\n  flex: 1;\n}\n.wc-root .wc-search {\n  display: grid;\n  grid-template-columns: clamp(150px, 24%, 220px) 1fr auto;\n  gap: 10px;\n}\n.wc-search label {\n  position: relative;\n}\n.wc-search label svg {\n  position: absolute;\n  left: 12px;\n  top: 50%;\n  transform: translateY(-50%);\n  color: var(--muted);\n}\n.wc-root .wc-search input[type='search'] {\n  padding-left: 36px;\n}\n.wc-range {\n  grid-column: 1/-1;\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  flex-wrap: wrap;\n  color: var(--muted);\n}\n.wc-dates {\n  display: grid;\n  align-items: center;\n  grid-template-columns: 1fr auto 1fr;\n  gap: 8px;\n  width: min(100%, 330px);\n}\n.wc-root .wc-dates input {\n  padding: 6px 8px;\n  min-height: 36px;\n  font-size: 13px;\n  color-scheme: inherit;\n}\n.wc-root .wc-range .wc-link[aria-pressed='true'],\n.wc-root .wc-nav [aria-current='page'] {\n  background: var(--tint);\n  color: var(--accent);\n  font-weight: 600;\n}\n.wc-range .wc-actions {\n  gap: 4px;\n}\n.wc-root .wc-range .wc-link {\n  padding-inline: 10px;\n  color: var(--muted);\n}\n.wc-nav {\n  position: sticky;\n  bottom: 0;\n  background: var(--bg);\n  border-top: 1px solid var(--line);\n  padding: 12px 0;\n  flex-wrap: wrap;\n  z-index: 1;\n  font-size: 13px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-nav select {\n  width: auto;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-nav .wc-bar {\n  gap: 4px;\n}\n.wc-root .wc-nav button {\n  min-width: 32px;\n  min-height: 32px;\n  padding: 4px 8px;\n}\n.wc-root .wc-nav .wc-number {\n  border-color: transparent;\n}\n.wc-pages {\n  display: none;\n}\n\n.wc-root .wc-link {\n  border: none;\n  min-height: 28px;\n  font-size: 13px;\n  color: var(--accent);\n  padding: 3px 6px;\n  background: transparent;\n}\n.wc-root mark {\n  background: color-mix(in srgb, #f6c743 36%, transparent);\n  color: inherit;\n}\n.wc-empty {\n  display: grid;\n  justify-items: center;\n  text-align: center;\n  gap: 8px;\n  padding: clamp(44px, 12vh, 120px) 0;\n}\n.wc-empty > svg {\n  padding: 13px;\n  border-radius: 17px;\n  background: var(--tint);\n  color: var(--accent);\n  margin-bottom: 8px;\n}\n.wc-empty .wc-actions {\n  margin-top: 12px;\n}\n.wc-center {\n  text-align: center;\n  margin-top: 20px;\n}\n\n.wc-root dialog {\n  position: fixed;\n  inset: 0;\n  margin: auto;\n  width: min(440px, calc(100vw - 32px));\n  max-width: none;\n  max-height: 80dvh;\n  padding: 0;\n  border: 1px solid var(--line);\n  border-radius: 16px;\n  color: var(--ink);\n  background: var(--bg);\n  box-shadow: 0 18px 64px #0003;\n  font: inherit;\n  overflow: hidden;\n}\n.wc-root dialog[open] {\n  display: flex;\n  flex-direction: column;\n}\n.wc-root dialog::backdrop {\n  background: #10152260;\n}\n.wc-modal-head {\n  padding: 20px 22px 12px;\n}\n.wc-modal-body {\n  padding: 4px 22px;\n  overflow: auto;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  user-select: text;\n}\n.wc-modal-foot {\n  justify-content: flex-end;\n  padding: 18px 22px 20px;\n}\n.wc-modal-head h2 svg {\n  color: var(--accent);\n}\n.wc-modal-head.wc-alert h2 svg {\n  color: var(--danger);\n}\n.wc-heading h1 {\n  margin-right: 4px;\n}\n.wc-root .wc-search {\n  margin-bottom: 20px;\n}\n.wc-root dialog {\n  width: min(500px, calc(100vw - 32px));\n  max-height: calc(100dvh - 36px);\n  white-space: normal;\n}\n.wc-root dialog[role='alertdialog'] {\n  width: min(390px, calc(100vw - 32px));\n}\n.wc-root .wc-modal-body {\n  white-space: normal;\n  padding-block: 6px;\n}\n.wc-root .wc-modal-head button {\n  min-height: 28px;\n  padding: 4px;\n}\n.wc-root .wc-modal-foot {\n  border-top: 1px solid var(--line);\n  margin-top: 16px;\n  padding-block: 16px;\n}\n.wc-fields {\n  display: grid;\n  gap: 20px;\n}\n.wc-field {\n  display: grid;\n  gap: 8px;\n}\n.wc-field label,\n.wc-field strong {\n  font-weight: 550;\n}\n.wc-required {\n  color: var(--danger);\n  margin-left: 4px;\n}\n.wc-root .wc-drop {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  width: 100%;\n  padding: 22px 12px;\n  min-height: 140px;\n  border: 1px dashed var(--edge);\n  border-radius: 12px;\n  background: var(--soft);\n  white-space: normal;\n  overflow-wrap: anywhere;\n}\n.wc-drop > svg,\n.wc-drop span,\n.wc-root .wc-day svg {\n  color: var(--accent);\n}\n.wc-drop > svg {\n  margin-bottom: 6px;\n}\n.wc-drop span {\n  font-size: 13px;\n}\n.wc-root .wc-drop:is(:hover:enabled, .wc-over) {\n  background: var(--tint);\n  border-color: var(--accent);\n}\n.wc-root .wc-new {\n  display: grid;\n  gap: 8px;\n  border-left: 2px solid var(--accent);\n  padding: 2px 0 2px 14px;\n  margin: 4px 0;\n}\n.wc-new .wc-row {\n  justify-content: flex-end;\n}\n.wc-new small {\n  margin-bottom: 4px;\n}\n.wc-notice {\n  background: var(--tint);\n  color: var(--ink);\n  padding: 9px 12px;\n  border-radius: 10px;\n  margin: 0 0 18px;\n  font-size: 13px;\n}\n.wc-notice > .wc-quiet {\n  min-height: 28px;\n  padding: 3px;\n}\n.wc-notice > svg {\n  color: var(--accent);\n}\n.wc-day {\n  padding: 11px 0;\n  color: var(--muted);\n  font-weight: 500;\n  font-size: 13px;\n  border-bottom: 1px solid var(--line);\n  font-variant-numeric: tabular-nums;\n}\n.wc-item {\n  display: flex;\n  gap: 13px;\n  align-items: flex-start;\n  padding: 17px 4px;\n}\n.wc-item + .wc-item {\n  border-top: 1px solid var(--line);\n}\n.wc-item .wc-meta {\n  gap: 4px 12px;\n  font-size: 13px;\n  color: var(--muted);\n  margin-bottom: 5px;\n}\n.wc-meta strong {\n  font-size: 14px;\n  color: var(--ink);\n  font-weight: 600;\n}\n.wc-item time {\n  margin-left: auto;\n  font-size: 12px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-item .wc-link {\n  min-height: 24px;\n  padding: 0 4px;\n  color: var(--muted);\n}\n.wc-root .wc-item .wc-link:enabled:hover {\n  color: var(--danger);\n  background: color-mix(in srgb, var(--danger) 8%, transparent);\n}\n.wc-root .wc-avatar {\n  display: grid;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  flex: none;\n  border-radius: 11px;\n  color: var(--accent);\n  background: var(--tint);\n  font-weight: 600;\n  font-size: 15px;\n}\n.wc-root .wc-danger {\n  color: #fff;\n  background: var(--danger);\n  border-color: transparent;\n}\n.wc-root .wc-danger:enabled:hover {\n  background: color-mix(in srgb, var(--danger), black 12%);\n  border-color: transparent;\n}\n.wc-preview {\n  margin-top: 12px;\n  padding: 12px;\n  background: var(--soft);\n  border-radius: 10px;\n}\n.wc-preview pre {\n  margin-top: 6px;\n  max-height: 8em;\n  overflow: auto;\n}\n.wc-preview .wc-picture img {\n  max-height: 150px;\n}\n.wc-root .wc-modal-body .wc-actions {\n  margin-top: 14px;\n}\n.wc-root .wc-photo {\n  display: block;\n  border: 0;\n  background: var(--soft);\n  padding: 0;\n  border-radius: 9px;\n  overflow: hidden;\n  cursor: zoom-in;\n  width: fit-content;\n  max-width: min(260px, 100%);\n  margin-top: 8px;\n  white-space: normal;\n}\n.wc-photo img {\n  display: block;\n  max-width: 100%;\n  max-height: 185px;\n  object-fit: contain;\n}\n.wc-photo small {\n  display: block;\n  padding: 14px;\n}\n.wc-root dialog.wc-image-dialog {\n  width: min(900px, calc(100vw - 32px));\n}\n.wc-picture {\n  margin-top: 12px;\n  display: grid;\n  justify-items: center;\n  align-items: center;\n  background: var(--soft);\n  border-radius: 10px;\n  overflow: hidden;\n  min-height: 110px;\n}\n.wc-picture img {\n  display: block;\n  max-width: 100%;\n  max-height: calc(100dvh - 260px);\n  object-fit: contain;\n}\n.wc-picture small {\n  padding: 16px;\n}\n.wc-root .wc-heading {\n  margin-bottom: 12px;\n}\n.wc-root .wc-heading button {\n  transition: transform 0.15s;\n}\n.wc-root .wc-ai {\n  color: var(--accent);\n  border-color: color-mix(in srgb, var(--accent) 30%, var(--line));\n}\n.wc-tabs {\n  display: flex;\n  gap: 24px;\n  margin-bottom: 20px;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-tabs button {\n  border: 0;\n  border-radius: 0;\n  background: none;\n  color: var(--muted);\n  padding: 10px 2px 12px;\n}\n.wc-root .wc-tabs [aria-selected='true'] {\n  box-shadow: inset 0 -2px var(--accent);\n  color: var(--accent);\n  font-weight: 600;\n}\n.wc-library {\n  display: grid;\n  grid-template-columns: 184px 1fr;\n  gap: 24px;\n}\n.wc-topics {\n  border-right: 1px solid var(--line);\n  padding-right: 16px;\n}\n.wc-topics > .wc-row {\n  margin-bottom: 10px;\n  padding-left: 8px;\n}\n.wc-topic-list {\n  display: grid;\n  gap: 4px;\n}\n.wc-root .wc-topic-list button {\n  border: none;\n  justify-content: space-between;\n  padding: 9px 10px;\n}\n.wc-topic-list span {\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-root .wc-topic-list [aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-topic-title {\n  margin-bottom: 14px;\n  overflow-wrap: anywhere;\n}\n.wc-info {\n  container: results / inline-size;\n}\n.wc-root .wc-insight {\n  display: grid;\n  text-align: left;\n  justify-content: stretch;\n  gap: 7px;\n  white-space: normal;\n  padding: 17px 10px;\n  width: 100%;\n  border: 0;\n  border-top: 1px solid var(--line);\n  border-radius: 0;\n  font-weight: 400;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-insight:enabled:hover {\n  border-color: var(--line);\n}\n.wc-insight strong {\n  font-size: 16px;\n  font-weight: 600;\n}\n.wc-pick {\n  display: flex;\n  align-items: flex-start;\n  border-top: 1px solid var(--line);\n}\n.wc-pick > label {\n  padding: 22px 4px;\n  cursor: pointer;\n  display: flex;\n}\n.wc-root .wc-pick > .wc-insight {\n  border-top: 0;\n  flex: 1;\n}\n.wc-pick:has(:checked) {\n  background: var(--tint);\n}\n.wc-sync-bar {\n  padding: 8px 0;\n  gap: 6px;\n  font-size: 13px;\n}\n.wc-sync-bar .wc-check {\n  margin-right: auto;\n}\n.wc-root .wc-tools select {\n  width: auto;\n  max-width: 155px;\n  min-height: 32px;\n  padding: 5px 9px;\n}\n.wc-tools {\n  font-size: 13px;\n  margin: 6px 0 10px;\n}\n.wc-toggle {\n  display: flex;\n  padding: 3px;\n  background: var(--soft);\n  border-radius: 8px;\n}\n.wc-root .wc-toggle button {\n  background: transparent;\n  border: 0;\n  min-height: 28px;\n  padding: 4px 11px;\n  color: var(--muted);\n  border-radius: 6px;\n}\n.wc-root .wc-toggle [aria-pressed='true'] {\n  background: var(--bg);\n  color: var(--accent);\n  box-shadow: 0 1px 3px #0002;\n}\n.wc-root .wc-star {\n  color: var(--muted);\n  font-size: 21px;\n  padding: 2px 6px;\n  border: 0;\n  background: none;\n}\n.wc-root .wc-star[aria-pressed='true'] {\n  color: #d9930b;\n}\n.wc-pick > .wc-star {\n  margin-top: 10px;\n}\n.wc-tags .wc-tag {\n  color: var(--accent);\n  background: var(--tint);\n  overflow-wrap: anywhere;\n}\n.wc-grid {\n  max-width: 100%;\n  max-height: 62vh;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 9px;\n}\n.wc-grid table {\n  border-spacing: 0;\n  width: 100%;\n  font-size: 13px;\n}\n.wc-grid :is(th, td) {\n  padding: 9px 12px;\n  text-align: left;\n  border-bottom: 1px solid var(--line);\n  white-space: nowrap;\n  max-width: 250px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.wc-grid th {\n  background: var(--soft);\n  position: sticky;\n  top: 0;\n  z-index: 2;\n  font-weight: 550;\n}\n.wc-grid :is(td, th):first-child {\n  left: 0;\n  position: sticky;\n  min-width: 155px;\n  border-right: 1px solid var(--line);\n}\n.wc-grid td:first-child {\n  background: var(--bg);\n  z-index: 1;\n}\n.wc-grid th:first-child {\n  z-index: 3;\n}\n.wc-grid tbody tr:hover td,\n.wc-grid tr:has(:checked) td {\n  background: var(--tint);\n}\n.wc-grid .wc-bar {\n  gap: 5px;\n}\n.wc-root .wc-grid .wc-link {\n  display: block;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  max-width: 165px;\n}\n.wc-compare {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n}\n.wc-compare section {\n  align-content: start;\n  overflow-wrap: anywhere;\n  padding: 12px;\n  border: 1px solid var(--edge);\n  border-radius: 10px;\n}\n.wc-compare section.wc-main {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-compare p,\n.wc-compare small {\n  white-space: pre-wrap;\n}\n.wc-facts dd {\n  overflow-wrap: anywhere;\n}\n@media (max-width: 520px) {\n  .wc-compare {\n    grid-template-columns: 1fr;\n  }\n}\n.wc-root .wc-sync-bar button:disabled {\n  color: var(--muted);\n  border-color: var(--line);\n}\n.wc-root .wc-sync-bar .wc-link:disabled {\n  border: none;\n}\n.wc-destinations {\n  display: grid;\n  gap: 10px;\n}\n.wc-destination {\n  padding: 12px;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n  display: grid;\n  gap: 8px;\n}\n.wc-destination-logo {\n  display: block;\n  flex: none;\n  object-fit: contain;\n}\n.wc-destination:has(:checked) {\n  border-color: var(--accent);\n  background: var(--tint);\n}\n.wc-destination small {\n  font-size: 12px;\n}\n.wc-sync-preview {\n  overflow: auto;\n  max-height: 230px;\n}\n.wc-sync-preview details {\n  padding: 9px 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-sync-preview summary {\n  cursor: pointer;\n  font-weight: 550;\n}\n.wc-sync-preview pre {\n  background: var(--soft);\n  padding: 10px;\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-excerpt {\n  display: -webkit-box;\n  -webkit-line-clamp: 2;\n  -webkit-box-orient: vertical;\n  overflow: hidden;\n}\n.wc-tags {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n.wc-tags:empty {\n  display: none;\n}\n.wc-tags span {\n  padding: 3px 8px;\n  border-radius: 5px;\n  background: var(--soft);\n  font-size: 12px;\n}\n.wc-notice progress {\n  width: 100%;\n  height: 5px;\n  accent-color: var(--accent);\n}\n.wc-notice span {\n  overflow-wrap: anywhere;\n}\n.wc-root .wc-field-row select {\n  width: 100px;\n  flex: none;\n}\n.wc-root .wc-add-field {\n  border-style: dashed;\n  color: var(--accent);\n}\n.wc-root .wc-danger-link {\n  margin-right: auto;\n  color: var(--danger);\n}\n.wc-root .wc-invalid {\n  color: var(--danger);\n}\n.wc-groups {\n  display: flex;\n  gap: 6px;\n  flex-wrap: wrap;\n  max-height: 130px;\n  overflow: auto;\n}\n.wc-groups label,\n.wc-check {\n  display: flex;\n  align-items: center;\n  gap: 7px;\n  cursor: pointer;\n}\n.wc-groups label {\n  padding: 6px 10px;\n  border-radius: 7px;\n  background: var(--soft);\n  font-size: 13px;\n}\n.wc-groups label:has(:checked) {\n  color: var(--accent);\n  background: var(--tint);\n}\n.wc-root input[type='checkbox'] {\n  width: 15px;\n  height: 15px;\n  min-height: 0;\n  flex: none;\n  padding: 0;\n  margin: 0;\n  appearance: auto;\n  accent-color: var(--accent);\n}\n.wc-root .wc-field .wc-range .wc-actions {\n  margin: 0;\n}\n.wc-estimate {\n  display: grid;\n  gap: 5px;\n  background: var(--soft);\n  padding: 12px;\n  border-radius: 10px;\n}\n.wc-web-list {\n  max-height: 175px;\n  overflow: auto;\n  border: 1px solid var(--line);\n  border-radius: 10px;\n}\n.wc-web-list > * {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 10px 12px;\n  font-size: 13px;\n}\n.wc-web-list > * + * {\n  border-top: 1px solid var(--line);\n}\n.wc-web-list label {\n  cursor: pointer;\n}\n.wc-web-list label:has(:checked) {\n  background: var(--tint);\n}\n.wc-web-list input[type='checkbox'] {\n  margin-top: 3px;\n}\n.wc-web-list span,\n.wc-web-list small {\n  display: block;\n  overflow-wrap: anywhere;\n}\n.wc-web-list small {\n  font-size: 12px;\n  font-weight: 400;\n  direction: ltr;\n  unicode-bidi: isolate;\n}\n.wc-source details {\n  margin-top: 8px;\n  font-size: 13px;\n}\n.wc-source summary {\n  cursor: pointer;\n  color: var(--accent);\n}\n.wc-web-status {\n  display: block;\n  margin-top: 2px;\n}\n.wc-root dialog.wc-drawer {\n  margin: 0 0 0 auto;\n  border-radius: 0;\n  width: min(480px, 100vw);\n  height: 100dvh;\n  max-height: 100dvh;\n}\n.wc-drawer .wc-modal-body {\n  flex: 1;\n}\n.wc-drawer h2 {\n  overflow-wrap: anywhere;\n}\n.wc-facts {\n  display: grid;\n  grid-template-columns: minmax(70px, 26%) 1fr;\n  margin: 0;\n  border-block: 1px solid var(--line);\n  padding: 16px 0;\n  gap: 12px;\n}\n.wc-facts dt {\n  color: var(--muted);\n}\n.wc-facts dd {\n  margin: 0;\n  white-space: pre-wrap;\n}\n.wc-source {\n  padding: 10px 12px;\n  border-radius: 6px;\n  background: var(--soft);\n}\n.wc-cited {\n  background: var(--tint);\n  border-left: 3px solid var(--accent);\n}\n/* 顶栏与筛选区分别吸顶，模型任务提示可随列表滚走。短窗口保留足够的阅读空间。 */\n.wc-top,\n.wc-filters {\n  position: sticky;\n  background: var(--bg);\n  isolation: isolate;\n  display: flow-root;\n}\n.wc-top {\n  top: 0;\n  z-index: 6;\n  padding-top: calc(var(--dsh-frame-top-clearance, 0px) + 20px);\n}\n.wc-top .wc-tabs {\n  margin-bottom: 0;\n}\n.wc-filters {\n  top: var(--wc-head, 0px);\n  z-index: 5;\n  padding: 16px 0 0;\n  border-bottom: 1px solid var(--line);\n}\n.wc-root .wc-filters .wc-search {\n  margin-bottom: 12px;\n}\n.wc-filters .wc-tools {\n  margin-bottom: 4px;\n}\n.wc-filters + .wc-pick {\n  border-top: 0;\n}\n.wc-top + .wc-notice,\n.wc-filters + .wc-notice {\n  margin: 12px 0 0;\n}\n.wc-root {\n  scroll-padding-top: calc(var(--wc-head, 0px) + var(--wc-filter-height, 0px) + 8px);\n  scroll-padding-bottom: 70px;\n}\n.wc-filters.wc-flow {\n  position: relative;\n  top: auto;\n}\n.wc-topics {\n  position: sticky;\n  top: var(--wc-head, 0px);\n  align-self: start;\n  max-height: calc(100dvh - var(--wc-head, 0px));\n  overflow: auto;\n  padding-top: 16px;\n}\n.wc-root .wc-grid {\n  max-height: max(200px, calc(100dvh - var(--wc-head, 0px) - var(--wc-filter-height, 0px) - 90px));\n}\n/* 原生选择菜单保留键盘操作；统一绘制箭头，给长标签和箭头分别预留空间。 */\n.wc-root :is(.wc-wrap, .wc-modal-body) select {\n  appearance: none;\n  -webkit-appearance: none;\n  padding-right: 34px;\n  text-overflow: ellipsis;\n  background-image:\n    linear-gradient(45deg, transparent 43%, var(--muted) 44% 62%, transparent 63%),\n    linear-gradient(135deg, transparent 43%, var(--muted) 44% 62%, transparent 63%);\n  background-position:\n    right 17px center,\n    right 12px center;\n  background-size: 6px 6px;\n  background-repeat: no-repeat;\n}\n@media (forced-colors: active) {\n  .wc-root :is(.wc-wrap, .wc-modal-body) select {\n    appearance: auto;\n    background-image: none;\n    padding-right: 10px;\n  }\n}\n@container results (max-width:450px) {\n  .wc-grid :is(td, th):first-child {\n    position: static;\n  }\n  .wc-grid th:first-child {\n    position: sticky;\n    left: auto;\n  }\n  .wc-tools .wc-grow {\n    display: none;\n  }\n  .wc-root .wc-tools .wc-toggle {\n    margin-left: auto;\n  }\n}\n@container results (max-width:580px) {\n  .wc-root .wc-search {\n    grid-template-columns: 1fr auto;\n  }\n  .wc-search select {\n    grid-column: 1/-1;\n  }\n  .wc-nav .wc-number,\n  .wc-nav .wc-gap {\n    display: none;\n  }\n  .wc-pages {\n    display: inline-block;\n  }\n}\n@container collect (max-width:820px) {\n  .wc-library {\n    grid-template-columns: 1fr;\n    gap: 0;\n  }\n  .wc-topics {\n    position: static;\n    max-height: none;\n    border: 0;\n    padding: 12px 0 0;\n  }\n  .wc-topic-list {\n    display: flex;\n    overflow: auto;\n  }\n  .wc-root .wc-topic-list button {\n    flex: none;\n    max-width: 95%;\n  }\n}\n@container collect (max-width:710px) {\n  .wc-nav .wc-number,\n  .wc-nav .wc-gap {\n    display: none;\n  }\n  .wc-pages {\n    display: inline-block;\n    padding: 0 6px;\n  }\n}\n@container collect (max-width:620px) {\n  .wc-wrap {\n    padding-inline: 16px;\n    padding-left: max(16px, var(--dsh-frame-leading-clearance, 0px));\n  }\n  .wc-root h1 {\n    font-size: 19px;\n  }\n  .wc-heading > .wc-row small,\n  .wc-root .wc-avatar {\n    display: none;\n  }\n  .wc-root .wc-search {\n    grid-template-columns: 1fr auto;\n  }\n  .wc-search select {\n    grid-column: 1/-1;\n    width: 100%;\n  }\n  .wc-heading,\n  .wc-heading .wc-row {\n    gap: 5px;\n  }\n  .wc-item {\n    padding-inline: 0;\n  }\n  .wc-root .wc-heading {\n    margin-bottom: 16px;\n  }\n  .wc-meta time {\n    margin-left: 0;\n  }\n  .wc-root .wc-item .wc-link {\n    margin-left: auto;\n  }\n}\n@container collect (max-width:450px) {\n  .wc-dates {\n    width: 100%;\n  }\n  .wc-nav {\n    gap: 6px;\n    padding: 8px 0;\n  }\n  .wc-nav > .wc-row,\n  .wc-nav > .wc-bar {\n    width: 100%;\n    justify-content: space-between;\n  }\n}\n@media (max-width: 460px) {\n  .wc-root .wc-modal-body,\n  .wc-root .wc-modal-head,\n  .wc-root .wc-modal-foot {\n    padding-inline: 15px;\n  }\n  .wc-root .wc-drop {\n    padding: 14px 8px;\n  }\n  .wc-modal-body .wc-actions {\n    gap: 4px;\n  }\n  .wc-root .wc-modal-body button {\n    padding-inline: 8px;\n  }\n}\n/* 引导沿用宿主主题，窄窗口下优先保留步骤和主操作。 */\n.wc-guide {\n  display: grid;\n  gap: 14px;\n  line-height: 1.75;\n}\n.wc-guide-progress {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n}\n.wc-guide-progress span {\n  flex: 1;\n  height: 4px;\n  border-radius: 4px;\n  background: var(--line);\n}\n.wc-guide-progress span[data-filled='true'] {\n  background: var(--accent);\n}\n.wc-guide-progress small {\n  margin-left: 8px;\n  font-variant-numeric: tabular-nums;\n}\n.wc-root .wc-guide h3 {\n  font-size: 18px;\n  line-height: 1.4;\n  flex-wrap: nowrap;\n}\n.wc-guide h3 svg {\n  color: var(--accent);\n}\n.wc-guide-example {\n  padding: 12px 15px;\n  background: var(--tint);\n  border-radius: 10px;\n}\n.wc-guide-skip {\n  margin-right: auto;\n}\n@media (max-width: 380px) {\n  .wc-root .wc-modal-foot:has(.wc-guide-skip) button {\n    padding-inline: 7px;\n  }\n}\n";
+
+  // client/guide.mjs
+  var steps = [
+    ["guideSave", "file"],
+    ["guideGroup", "upload"],
+    ["guideTopic", "ai"],
+    ["guideResult", "library"]
+  ];
+  function Guide({ t, request, fail, finish }) {
+    const [step, change] = useState(0);
+    const [busy, lock] = useState(false);
+    const pending = useRef(false);
+    const [key, symbol] = steps[step];
+    const last = step === steps.length - 1;
+    async function leave(start = false) {
+      if (pending.current) return;
+      pending.current = true;
+      lock(true);
+      try {
+        await request({ action: "dismissGuide" });
+      } catch (error) {
+        fail(error.message);
+      } finally {
+        finish(start);
+      }
+    }
+    const footer = h(
+      React.Fragment,
+      null,
+      h(
+        "button",
+        { className: "wc-quiet wc-guide-skip", disabled: busy, onClick: () => leave() },
+        t(last ? "guideDone" : "guideSkip")
+      ),
+      step > 0 && h("button", { disabled: busy, onClick: () => change(step - 1) }, t("guideBack")),
+      h(
+        "button",
+        { className: "wc-primary", disabled: busy, onClick: () => last ? leave(true) : change(step + 1) },
+        t(last ? "guideImport" : "guideNext")
+      )
+    );
+    return h(
+      Dialog,
+      { t, title: t("guide"), symbol: "guide", locked: busy, onClose: () => leave(), footer },
+      h(
+        "div",
+        { className: "wc-guide", "aria-live": "polite", "aria-atomic": true },
+        h(
+          "div",
+          { className: "wc-guide-progress" },
+          steps.map(([name], i) => h("span", { key: name, "data-filled": i <= step })),
+          h("small", null, `${step + 1} / ${steps.length}`)
+        ),
+        h("h3", { className: "wc-row" }, icon(symbol, 22), t(key)),
+        h("p", null, t(key + "Text")),
+        h("p", { className: "wc-guide-example" }, t(key + "Example"))
+      )
+    );
+  }
+
+  // client/page.mjs
+  function createPage({ subscribe, snapshot, t, count, request }) {
+    function Page() {
+      React.useSyncExternalStore(subscribe, snapshot, snapshot);
+      const [categories, setCategories] = useState(null);
+      const presets = datePresets();
+      const [filter, setFilter] = useState(() => ({ category: null, keyword: "", limit: 50, ...presets.month }));
+      const [dates, setDates] = useState(() => ({ startDate: filter.startDate, endDate: filter.endDate }));
+      const [keyword, setKeyword] = useState("");
+      const [result, setResult] = useState({ items: [], page: 1, total: 0 });
+      const [loading, setLoading] = useState(true);
+      const [dialog, setDialog] = useState(null);
+      const [removing, setRemoving] = useState(false);
+      const [notice, setNotice] = useState(null);
+      const [error, fail] = useState("");
+      const revision = useRef(0);
+      const scroller = useRef(null);
+      async function load(criteria, page = 1, refresh = false, keepPosition = false) {
+        const token = ++revision.current;
+        let showGuide = false;
+        setLoading(true);
+        setFilter(criteria);
+        try {
+          if (refresh) {
+            const status = await request({ action: "status" });
+            if (token !== revision.current) return;
+            setCategories(status.categories);
+            overview();
+            showGuide = status.showGuide && categories === null;
+          }
+          const data = await request({
+            action: "query",
+            ...criteria,
+            page,
+            startDate: criteria.startDate || null,
+            endDate: criteria.endDate || null
+          });
+          if (token !== revision.current) return;
+          setResult(data);
+          if (showGuide) setDialog((current) => current ?? { guide: true });
+          if ((!keepPosition || data.page !== page) && scroller.current) scroller.current.scrollTop = 0;
+        } catch (problem) {
+          if (token === revision.current) {
+            setResult({ items: [], page: 1, total: 0 });
+            if (problem.message === t("old")) setCategories(null);
+            fail(problem.message);
+          }
+        } finally {
+          if (token === revision.current) setLoading(false);
+        }
+      }
+      useEffect(() => {
+        load(filter, 1, true);
+        return () => {
+          revision.current++;
+          overviewToken.current++;
+        };
+      }, []);
+      const close = () => setDialog(null);
+      const search = (category, value, range = dates) => {
+        if (!!range.startDate !== !!range.endDate) return fail(t("incomplete"));
+        if (range.startDate > range.endDate) return fail(t("reversed"));
+        setDates(range);
+        setKeyword(value);
+        setNotice(null);
+        load({ category, keyword: value.trim(), limit: filter.limit, ...range });
+      };
+      const editDate = (range) => {
+        setDates(range);
+        if (!dateError(range)) search(filter.category, keyword, range);
+      };
+      const imported = (info, category) => {
+        close();
+        setNotice(info);
+        setKeyword("");
+        if (info.warning) fail(info.warning);
+        setDates({ startDate: filter.startDate, endDate: filter.endDate });
+        load({ ...filter, category, keyword: "", batch: null }, 1, true);
+      };
+      const toggleBatch = () => {
+        setDates(allDates);
+        setKeyword("");
+        load({ ...filter, ...allDates, keyword: "", batch: filter.batch ? null : notice.batch });
+      };
+      const target = dialog?.remove;
+      const confirmRemove = async () => {
+        if (!target || removing) return;
+        setRemoving(true);
+        try {
+          const updated = await request({ action: "deleteMessage", id: target.id });
+          setCategories(updated.categories);
+          close();
+          await load(filter, result.page, false, true);
+        } catch (problem) {
+          close();
+          fail(problem.message);
+        } finally {
+          setRemoving(false);
+        }
+      };
+      const total = (categories || []).reduce((sum, c) => sum + c.count, 0);
+      const filtered = total > 0 && !!(filter.keyword || filter.category || filter.startDate);
+      const [inLibrary, setInLibrary] = useState(false);
+      const [viewKey, setViewKey] = useState(0);
+      const [topics, setTopics] = useState([]);
+      const [chosen, choose] = useState(null);
+      const [job, setJob] = useState(null);
+      const [history, setHistory] = useState(null);
+      const reported = useRef(null);
+      useEffect(() => {
+        if (!job || job.state === "running" || reported.current === job.id) return;
+        reported.current = job.id;
+        const errors = [...job.history || [], job].filter((j) => j.error);
+        if (errors.length) fail(errors.map((j) => `${j.name}：${j.error}`).join("；"));
+      }, [job]);
+      const [webErrors, setWebErrors] = useState(null);
+      const [webPages, setWebPages] = useState(null);
+      const showPages = async () => {
+        try {
+          setWebPages((await request({ action: "jobPages", job: job.id })).pages);
+        } catch (e) {
+          fail(e.message);
+        }
+      };
+      const [confirm, setConfirm] = useState(null);
+      const active = topics.find((item) => item.id === chosen) || topics[0];
+      usePinnedFilters(scroller, inLibrary, `${active?.id}-${viewKey}`);
+      const running = job?.state === "running";
+      const overviewToken = useRef(0);
+      const overview = async () => {
+        const token = ++overviewToken.current;
+        try {
+          const data = await request({ action: "overview" });
+          if (token !== overviewToken.current) return;
+          setTopics(data.topics);
+          setJob(data.job);
+        } catch (e) {
+          if (token === overviewToken.current) fail(e.message);
+        }
+      };
+      useEffect(() => {
+        if (!running) return;
+        let valid = true, timer;
+        const poll = async () => {
+          try {
+            const data = await request({ action: "progress" });
+            if (!valid) return;
+            setJob(data.job);
+            if (data.job?.state !== "running") {
+              if (data.job?.state === "complete" && data.job.web?.failures.length)
+                setWebErrors(data.job.web.failures);
+              overview();
+              return;
+            }
+            timer = setTimeout(poll, 1e3);
+          } catch (e) {
+            if (valid) {
+              fail(e.message);
+              setJob(null);
+            }
+          }
+        };
+        timer = setTimeout(poll, 450);
+        return () => {
+          valid = false;
+          clearTimeout(timer);
+        };
+      }, [running, job?.id]);
+      const showTab = (library, topic) => {
+        if (topic) {
+          choose(topic);
+          setViewKey((n) => n + 1);
+        }
+        setInLibrary(library);
+        if (scroller.current) scroller.current.scrollTop = 0;
+        if (library) overview();
+      };
+      const jobAction = async (action) => {
+        try {
+          setJob((await request({ action, job: job.id })).job);
+        } catch (e) {
+          fail(e.message);
+        }
+      };
+      const confirmDelete = async () => {
+        if (removing) return;
+        setRemoving(true);
+        try {
+          await request({
+            action: confirm.info ? "deleteInfo" : "deleteTopic",
+            topic: confirm.topic.id,
+            info: confirm.info?.id
+          });
+          if (!confirm.info && job?.topic === confirm.topic.id) await jobAction("dismiss");
+          setConfirm(null);
+          close();
+          overview();
+        } catch (e) {
+          fail(e.message);
+        } finally {
+          setRemoving(false);
+        }
+      };
+      const addTopic = () => setDialog({ editor: true });
+      const startExtraction = () => {
+        if (!inLibrary && dateError(dates)) return fail(t(dateError(dates)));
+        setDialog({ extract: true });
+      };
+      const options = { t, request, fail, onClose: close };
+      const saved = () => {
+        close();
+        overview();
+      };
+      const toggle = async (info) => {
+        try {
+          const row = await request({
+            action: "favorite",
+            topic: info.topic,
+            info: info.id,
+            revision: info.revision,
+            favorite: !info.favorite
+          });
+          setDialog((d) => d?.info?.id === info.id ? { ...d, info: { ...d.info, ...row } } : d);
+          overview();
+        } catch (e) {
+          fail(e.message);
+          overview();
+        }
+      };
+      const libraryView = !active ? h(
+        "div",
+        { className: "wc-empty" },
+        icon("library", 60),
+        h("h2", null, t("emptyTopics")),
+        h("small", null, t("topicsHint")),
+        h("button", { className: "wc-primary", onClick: addTopic }, icon("plus"), t("createTopic"))
+      ) : h(
+        "div",
+        { className: "wc-library" },
+        h(
+          "aside",
+          { className: "wc-topics" },
+          h(
+            "div",
+            { className: "wc-row wc-between" },
+            h("strong", null, t("topics")),
+            h(
+              "button",
+              {
+                className: "wc-link",
+                onClick: addTopic,
+                "aria-label": t("createTopic"),
+                title: t("createTopic")
+              },
+              icon("plus", 18)
+            )
+          ),
+          h(
+            "div",
+            { className: "wc-topic-list" },
+            ...topics.map(
+              (topic) => h(
+                "button",
+                { key: topic.id, "aria-pressed": topic.id === active.id, onClick: () => choose(topic.id) },
+                h("span", null, topic.name),
+                h("small", null, topic.count)
+              )
+            )
+          )
+        ),
+        h(Information, {
+          key: `${active.id}-${viewKey}`,
+          t,
+          count,
+          request,
+          fail,
+          scroller,
+          categories: categories || [],
+          topic: active,
+          refresh: topics,
+          sync: (ids) => setDialog({ sync: ids, topic: active }),
+          running,
+          toggle,
+          saved,
+          automatic: () => setDialog({ automatic: active }),
+          edit: () => setDialog({ editor: true, topic: active }),
+          open: (info, tags) => setDialog({ info, tags }),
+          extractNow: startExtraction
+        })
+      );
+      return h(
+        "section",
+        { className: "wc-root", ref: scroller, "aria-label": t("title") },
+        h("style", null, styles_default),
+        h(
+          "div",
+          { className: "wc-wrap" },
+          h(
+            "div",
+            { className: "wc-top" },
+            h(
+              "header",
+              { className: "wc-heading" },
+              h(
+                "div",
+                { className: "wc-row" },
+                h("h1", null, t("title")),
+                categories && !inLibrary && h("small", null, count("records", total))
+              ),
+              h(
+                "div",
+                { className: "wc-row" },
+                h(
+                  "button",
+                  {
+                    className: "wc-quiet",
+                    title: t("guide"),
+                    "aria-label": t("guide"),
+                    disabled: !categories || loading,
+                    onClick: () => setDialog({ guide: true })
+                  },
+                  icon("guide", 18)
+                ),
+                h(
+                  "button",
+                  {
+                    className: "wc-quiet",
+                    "aria-label": t("refresh"),
+                    title: t("refresh"),
+                    disabled: loading,
+                    onClick: () => load(filter, result.page, true)
+                  },
+                  icon("refresh", 18)
+                ),
+                inLibrary && h("button", { onClick: () => setDialog({ syncSettings: true }) }, t("syncSettings")),
+                h(
+                  "button",
+                  {
+                    className: inLibrary ? "wc-primary" : "wc-ai",
+                    disabled: !categories || loading || running || !total,
+                    onClick: startExtraction
+                  },
+                  icon("ai"),
+                  t("extract")
+                ),
+                !inLibrary && h(
+                  "button",
+                  {
+                    className: "wc-primary",
+                    disabled: !categories || loading,
+                    onClick: () => setDialog({ import: true })
+                  },
+                  icon("upload"),
+                  t("add")
+                )
+              )
+            ),
+            h(
+              "div",
+              { className: "wc-tabs", role: "tablist" },
+              ...["chats", "library"].map(
+                (name, index) => h(
+                  "button",
+                  {
+                    key: name,
+                    role: "tab",
+                    "aria-selected": inLibrary === !!index,
+                    onClick: () => showTab(!!index)
+                  },
+                  icon(index ? "library" : "chat"),
+                  t(name)
+                )
+              )
+            )
+          ),
+          job && h(
+            "div",
+            { className: "wc-notice wc-row", role: "status" },
+            h(
+              "span",
+              { className: "wc-grow" },
+              job.auto ? t("auto") + " · " : "",
+              t(job.state),
+              " · ",
+              job.name,
+              `  ${job.done} / ${job.total} · `,
+              count("found", job.found),
+              job.web?.available > 0 && h(
+                "small",
+                { className: "wc-web-status" },
+                job.web.total ? count("webRead", `${job.web.read} / ${job.web.total}`) : t("webSkipped"),
+                job.state === "complete" && !job.found && job.web.read > 0 && " · " + t("webNone")
+              )
+            ),
+            job.history?.length > 0 && h(
+              "button",
+              { className: "wc-link", onClick: () => setHistory(job.history) },
+              t("queue"),
+              ` (${job.history.length})`
+            ),
+            job.web?.failures.length > 0 && h(
+              "button",
+              { className: "wc-link", onClick: () => setWebErrors(job.web.failures) },
+              count("webFailed", job.web.failures.length),
+              " · ",
+              t("webDetails")
+            ),
+            !running && job.web?.read > 0 && h("button", { className: "wc-link", onClick: showPages }, t("webPreview")),
+            running ? h(
+              "button",
+              { className: "wc-link", onClick: () => jobAction("stop") },
+              t(job.auto || job.queued ? "stopQueue" : "stop")
+            ) : h(
+              React.Fragment,
+              null,
+              job.found > 0 && h(
+                "button",
+                {
+                  className: "wc-link",
+                  onClick: () => {
+                    showTab(true, job.topic);
+                    jobAction("dismiss");
+                  }
+                },
+                t("view")
+              ),
+              h(
+                "button",
+                { className: "wc-quiet", "aria-label": t("close"), onClick: () => jobAction("dismiss") },
+                icon("close")
+              )
+            ),
+            running && h("progress", { max: job.total, value: job.done })
+          ),
+          inLibrary ? libraryView : h(
+            React.Fragment,
+            null,
+            h(
+              "div",
+              { className: "wc-filters" },
+              h(
+                "form",
+                {
+                  className: "wc-search",
+                  onSubmit: (e) => {
+                    e.preventDefault();
+                    search(filter.category, keyword);
+                  }
+                },
+                h(
+                  "select",
+                  {
+                    "aria-label": t("all"),
+                    value: filter.category || "",
+                    disabled: !categories,
+                    onChange: (e) => search(Number(e.target.value) || null, keyword)
+                  },
+                  h("option", { value: "" }, t("all")),
+                  ...(categories || []).map(
+                    (c) => h("option", { key: c.id, value: c.id }, `${c.name} (${c.count})`)
+                  )
+                ),
+                h(
+                  "label",
+                  null,
+                  icon("search", 17),
+                  h("input", {
+                    type: "search",
+                    maxLength: 500,
+                    value: keyword,
+                    "aria-label": t("placeholder"),
+                    placeholder: t("placeholder"),
+                    onChange: (e) => {
+                      setKeyword(e.target.value);
+                      if (!e.target.value && filter.keyword) search(filter.category, "");
+                    }
+                  })
+                ),
+                h("button", { disabled: !categories }, t("search")),
+                h(Dates, { t, dates, onChange: editDate, disabled: !categories })
+              )
+            ),
+            notice && h(
+              "div",
+              { className: "wc-notice wc-row", role: "status" },
+              icon("check", 18),
+              h(
+                "span",
+                { className: "wc-grow" },
+                notice.duplicate ? t("duplicate") : count("added", notice.added),
+                notice.skipped ? " · " + count("skipped", notice.skipped) : ""
+              ),
+              h(
+                "button",
+                { className: "wc-link", onClick: toggleBatch },
+                t(filter.batch ? "showAll" : "thisBatch")
+              )
+            ),
+            h(Transcript, {
+              t,
+              request,
+              items: result.items,
+              filter,
+              loading,
+              open: (item) => setDialog({ photo: item }),
+              remove: (item) => setDialog({ remove: item })
+            }),
+            !result.items.length ? loading ? h("div", { className: "wc-center", role: "status" }, t("loading")) : h(
+              "div",
+              { className: "wc-empty" },
+              icon("chat", 60),
+              h("h2", null, t(filtered ? "noMatch" : "empty")),
+              filtered ? h(
+                "button",
+                { className: "wc-link", onClick: () => search(null, "", allDates) },
+                t("clear")
+              ) : h("small", null, t("emptyHint"))
+            ) : h(Pagination, {
+              t,
+              count,
+              result,
+              limit: filter.limit,
+              loading,
+              change: (page, limit = filter.limit) => load({ ...filter, limit }, page)
+            })
+          )
+        ),
+        dialog?.editor && h(TopicEditor, {
+          ...options,
+          topic: dialog.topic,
+          saved: (id) => {
+            close();
+            choose(id);
+            overview();
+          },
+          remove: (topic) => setConfirm({ topic })
+        }),
+        dialog?.extract && h(ExtractDialog, {
+          ...options,
+          count,
+          topics,
+          active: active?.id,
+          categories,
+          filter: inLibrary ? { ...presets.month, category: null, keyword: "", chooseGroups: true } : filter,
+          created: (id) => {
+            choose(id);
+            overview();
+          },
+          started: (task) => {
+            close();
+            setJob(task);
+          }
+        }),
+        dialog?.syncSettings && h(SyncSettings, { ...options, saved: close }),
+        dialog?.sync && h(SyncDialog, { ...options, topic: dialog.topic, ids: dialog.sync }),
+        history && h(
+          Dialog,
+          { t, title: t("queue"), symbol: "ai", onClose: () => setHistory(null) },
+          history.map(
+            (j, i) => h("p", { key: i }, j.name, " · ", t(j.state), " · ", j.error || count("found", j.found))
+          )
+        ),
+        dialog?.automatic && h(Automatic, { ...options, topic: dialog.automatic, categories: categories || [], saved }),
+        dialog?.info && h(Details, {
+          ...options,
+          info: dialog.info,
+          toggle,
+          count,
+          edit: () => setDialog({ ...dialog, editing: true }),
+          sync: () => setDialog({ sync: [dialog.info.id], topic: active }),
+          remove: () => setConfirm({ topic: active, info: dialog.info })
+        }),
+        dialog?.editing && h(InfoEditor, {
+          ...options,
+          info: dialog.info,
+          available: dialog.tags,
+          onClose: () => setDialog({ ...dialog, editing: false }),
+          saved: (info) => {
+            setDialog({ ...dialog, info, editing: false });
+            overview();
+          }
+        }),
+        confirm && h(
+          Dialog,
+          {
+            t,
+            title: t(confirm.info ? "deleteInfo" : "deleteTopic"),
+            symbol: "alert",
+            locked: removing,
+            onClose: () => setConfirm(null),
+            footer: h(
+              React.Fragment,
+              null,
+              h("button", { disabled: removing, onClick: () => setConfirm(null) }, t("cancel")),
+              h(
+                "button",
+                { className: "wc-danger", disabled: removing, onClick: confirmDelete },
+                t(removing ? "removing" : "confirmRemove")
+              )
+            )
+          },
+          h("strong", null, confirm.info?.title || confirm.topic.name),
+          h("p", null, t(confirm.info ? "deleteInfoHint" : "deleteTopicHint"))
+        ),
+        dialog?.guide && h(Guide, {
+          t,
+          request,
+          fail,
+          finish: (start) => {
+            if (start) showTab(false);
+            setDialog(start ? { import: true } : null);
+          }
+        }),
+        dialog?.import && h(ImportDialog, {
+          t,
+          categories,
+          topics,
+          request,
+          onClose: close,
+          fail,
+          imported,
+          created: (saved2) => setCategories((old) => [saved2, ...old])
+        }),
+        dialog?.photo && h(
+          Dialog,
+          {
+            t,
+            wide: true,
+            title: t("image"),
+            symbol: "chat",
+            onClose: close,
+            footer: h("button", { className: "wc-primary", onClick: close }, t("close"))
+          },
+          h(Photo, { row: dialog.photo, t, request })
+        ),
+        target && h(
+          Dialog,
+          {
+            t,
+            title: t("removeTitle"),
+            symbol: "alert",
+            onClose: close,
+            locked: removing,
+            footer: h(
+              React.Fragment,
+              null,
+              h("button", { onClick: close, disabled: removing }, t("cancel")),
+              h(
+                "button",
+                { className: "wc-danger", onClick: confirmRemove, disabled: removing },
+                t(removing ? "removing" : "confirmRemove")
+              )
+            )
+          },
+          h("p", null, t("removeHint")),
+          h(
+            "div",
+            { className: "wc-preview" },
+            h("strong", null, target.groupName),
+            h(
+              "p",
+              { className: "wc-sub" },
+              [target.sender || t("legacy"), target.stamp].filter(Boolean).join(" · ")
+            ),
+            target.picture ? h(Photo, { row: target, t, request }) : h("pre", null, target.body)
+          )
+        ),
+        webPages && h(
+          Dialog,
+          {
+            t,
+            title: t("webPreview"),
+            symbol: "file",
+            onClose: () => setWebPages(null),
+            footer: h("button", { onClick: () => setWebPages(null) }, t("close"))
+          },
+          h(
+            "div",
+            { className: "wc-fields" },
+            !webPages.length ? t("webEmpty") : webPages.map(
+              (page) => h(
+                "div",
+                { className: "wc-field", key: page.url },
+                h("strong", null, new URL(page.url).hostname),
+                h("small", null, page.url),
+                h("pre", null, page.text)
+              )
+            )
+          )
+        ),
+        webErrors && h(
+          Dialog,
+          {
+            t,
+            title: count("webFailed", webErrors.length),
+            symbol: "alert",
+            onClose: () => setWebErrors(null),
+            footer: h("button", { className: "wc-primary", onClick: () => setWebErrors(null) }, t("ok"))
+          },
+          h(
+            "div",
+            { className: "wc-field" },
+            webErrors.map(({ host, reason }, i) => h("p", { key: i }, h("strong", null, host), " · ", reason)),
+            h("small", null, t("webRetry"))
+          )
+        ),
+        error && h(
+          Dialog,
+          {
+            t,
+            title: t("error"),
+            symbol: "alert",
+            onClose: () => fail(""),
+            footer: h("button", { className: "wc-primary", onClick: () => fail("") }, t("ok"))
+          },
+          h("p", null, error)
+        )
+      );
+    }
+    return Page;
+  }
+
+  // client/main.mjs
+  var main_default = {
+    inject: ["slots", "locale"],
+    apply(ctx) {
+      ctx.effect(() => ctx.locale.register("chatSift", { zh: dictionary(0), en: dictionary(1) }));
+      const t = ctx.locale.bind("chatSift");
+      const subscribe = (listener) => ctx.locale.subscribe(listener);
+      const snapshot = () => ctx.locale.getSnapshot();
+      const count = (key, n) => t(key).replace("{n}", n);
+      const Page = createPage({ subscribe, snapshot, t, count, request: createRequest(t) });
+      ctx.slots.inject(
+        "sidebar.panellist",
+        () => ctx.slots.register(
+          { name: "sidebar.panellist", id: "dsh-chatsift", label: () => t("title"), order: 70 },
+          Icon
+        )
+      );
+      ctx.slots.inject("main", () => ctx.slots.register({ name: "main", key: "dsh-chatsift" }, Page));
+    }
+  };
+  return __toCommonJS(main_exports);
+})();
+return panel.default; }});

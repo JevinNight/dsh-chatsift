@@ -1,0 +1,70 @@
+{
+  "name": "dsh-chatsift",
+  "version": "0.9.0",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "wechat",
+    "chatsift"
+  ],
+  "type": "module",
+  "description": "导入微信聊天记录，按专题提取信息并追溯原文",
+  "engines": {
+    "node": ">=24",
+    "dsh": "^0.3.0-rc.5 || ^0.4.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.mjs",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.mjs",
+    "client.js",
+    "lib/*.mjs",
+    "locale/*.json",
+    "icon.svg",
+    "cordis.patch.yml",
+    "README.md",
+    "安装指南.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "release": "node scripts/release.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "dependencies": {
+    "yauzl": "3.4.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.6.2"
+  },
+  "bundledDependencies": [
+    "yauzl"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JevinNight/dsh-chatsift.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JevinNight/dsh-chatsift/issues"
+  },
+  "homepage": "https://github.com/JevinNight/dsh-chatsift#readme"
+}
