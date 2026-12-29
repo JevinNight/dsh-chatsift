@@ -207,6 +207,8 @@ function ExtractDialog({
   );
   const [dates, setDates] = useState({ startDate: filter.startDate, endDate: filter.endDate });
   const [images, setImages] = useState(false);
+  // 读取文件与识图授权互相独立，每次打开手动提取均需重新选择。
+  const [documents, setDocuments] = useState(false);
   const [redo, setRedo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [editor, setEditor] = useState(false);
@@ -214,8 +216,10 @@ function ExtractDialog({
   const [confirmWeb, setConfirmWeb] = useState(false);
   // 识图只改变待处理数量和授权凭据，不改变用户选择网址的范围。
   const range = { topic, groups, ...dateParams(dates), redo, keyword: filter.keyword, batch: filter.batch };
-  const scope = { ...range, images };
+  const scope = { ...range, images, documents };
   const rangeKey = topic && groups.length && !dateError(dates) ? JSON.stringify(range) : '';
+  // 新的分组、日期或重提范围需要重新选择文件，切换图片选项不影响文件和外链。
+  useEffect(() => setDocuments(false), [rangeKey]);
   const key = rangeKey ? JSON.stringify(scope) : '';
   // 切换识图期间保留外链列表，只有最新预览才能用于计算数量和提交任务。
   const current = rangeKey && estimate?.rangeKey === rangeKey ? estimate : null;
@@ -393,6 +397,16 @@ function ExtractDialog({
           ),
         (current?.pictures > 0 || images) &&
           h(VisionChoice, { t, images, setImages, busy, pictures: current?.pictures }),
+        (current?.documents > 0 || documents) &&
+          h(DocumentChoice, {
+            t,
+            documents,
+            setDocuments,
+            busy,
+            total: current?.documents,
+            pending: current?.pendingFiles,
+          }),
+        current?.unavailable > 0 && h('small', null, count('fileSkipped', current.unavailable)),
         current?.unsupported && h('small', null, t('webUnsupported')),
         h(
           'div',
@@ -423,7 +437,13 @@ function ExtractDialog({
                       !preview.total
                         ? t('noMatch')
                         : !pending
-                          ? t(links.length ? 'webRedo' : 'noPending')
+                          ? t(
+                              !documents && preview.pendingFiles
+                                ? 'filePending'
+                                : links.length
+                                  ? 'webRedo'
+                                  : 'noPending',
+                            )
                           : preview.model
                             ? t('disclosure') + preview.model
                             : t('noModel'),
@@ -499,11 +519,33 @@ function VisionChoice({ t, images, setImages, busy, pictures }) {
   );
 }
 
+// 只在含可读文件的手动范围或配置自动规则时展示，避免在纯文字任务中增加无关选项。
+function DocumentChoice({ t, documents, setDocuments, busy, total, pending }) {
+  return h(
+    'div',
+    { className: 'wc-field' },
+    h(
+      'label',
+      { className: 'wc-check' },
+      h('input', {
+        type: 'checkbox',
+        checked: documents,
+        disabled: busy,
+        onChange: e => setDocuments(e.target.checked),
+      }),
+      t('fileChoice'),
+      total > 0 ? ` (${pending} / ${total})` : null,
+    ),
+    h('small', null, t(total == null ? 'fileAutoHint' : 'fileHint')),
+  );
+}
+
 // 规则随专题保存，可选多个分组，关闭时不依赖模型是否可用。
 function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
   const [groups, setGroups] = useState(topic.auto.map(r => r.category));
   // 新建规则默认识图，已有规则保留上次明确的选择；关闭所有分组时仍能操作。
   const previous = topic.auto[0];
+  const [documents, setDocuments] = useState(!!previous?.documents);
   const [images, setImages] = useState(previous ? !!previous.images : true);
   const [model, setModel] = useState(previous?.model ?? '');
   const [catalog, setCatalog] = useState(null),
@@ -533,7 +575,15 @@ function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
   const save = async () => {
     setBusy(true);
     try {
-      await request({ action: 'saveAuto', topic: topic.id, revision: topic.revision, groups, images, model });
+      await request({
+        action: 'saveAuto',
+        topic: topic.id,
+        revision: topic.revision,
+        groups,
+        images,
+        documents,
+        model,
+      });
       saved();
     } catch (e) {
       fail(e.message);
@@ -634,6 +684,7 @@ function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
         h('small', null, t(categories.length ? 'autoEmpty' : 'noGroups')),
       ),
       h(VisionChoice, { t, images, setImages, busy }),
+      h(DocumentChoice, { t, documents, setDocuments, busy }),
     ),
   );
 }

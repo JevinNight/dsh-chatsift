@@ -1,6 +1,8 @@
 /** 共用图标、原生对话框与搜索高亮。 */
 import { h, useEffect, useRef } from './runtime.mjs';
 const icons = {
+  download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  document: 'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6',
   guide: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12.4 12 14M12 17v.2',
   ai: 'M10 3Q10 12 2 13Q10 13 10 22Q10 13 18 13Q10 12 10 3Z M19 2v7M15.5 5.5h7',
   library: 'M3 4h4v16H3zM10 4h3v16h-3zM15 5l4-1 3 15-4 1z',

@@ -18,7 +18,7 @@ export function createRequest(t) {
             ? 130000
             : data.action === 'syncSend'
               ? 55000
-              : file || data.action === 'excel'
+              : file || ['fileDownload', 'filePreview', 'fileMedia', 'excel'].includes(data.action)
                 ? 90000
                 : 15000,
         ),
@@ -31,12 +31,21 @@ export function createRequest(t) {
         return await response.blob();
       if (data.action === 'image' && response.ok && response.headers.get('content-type')?.startsWith('image/'))
         return await response.blob();
+      if (response.ok && ['fileDownload', 'fileMedia'].includes(data.action)) {
+        const type = response.headers.get('content-type') ?? '';
+        if (
+          data.action === 'fileDownload'
+            ? type === 'application/octet-stream'
+            : /^(image|video|audio)\//.test(type)
+        )
+          return await response.blob();
+      }
       value = await response.json();
     } catch {
       throw new Error(t('connection'));
     }
     if (data.action === 'status' && value?.apiVersion !== apiVersion) throw new Error(t('old'));
-    if (!response.ok || ['image', 'excel'].includes(data.action))
+    if (!response.ok || ['image', 'excel', 'fileDownload', 'fileMedia'].includes(data.action))
       throw new Error((value?.apiVersion === apiVersion && value.error) || t('connection'));
     return value;
   }

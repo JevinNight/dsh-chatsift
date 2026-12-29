@@ -11,6 +11,7 @@
 | `index.mjs`、`cordis.patch.yml` | 宿主注册、只读工具和资源释放 |
 | `lib/api.mjs`、`lib/protocol.mjs` | 面板请求与上传、下载、接口版本；写操作不对只读工具开放 |
 | `lib/archive.mjs`、`lib/library.mjs` | 校验微信 ZIP、读取附件、本机数据库、旧数据迁移与去重 |
+| `lib/attachments.mjs`、`lib/documents.mjs`、`lib/document-worker.mjs`、`lib/office.mjs` | 原包索引和历史补建、隔离解析 PDF 与 Office、按页预览及文件正文提取 |
 | `lib/topics.mjs`、`lib/extraction.mjs`、`lib/intelligence.mjs`、`lib/pages.mjs` | 专题、任务、模型和经授权的网页读取 |
 | `lib/organize.mjs`、`lib/knowledge.mjs`、`lib/excel.mjs` | 信息整理、手动同步和表格导出 |
 | `client/main.mjs`、`client/page.mjs` | 面板注册与页面状态；各业务弹窗、样式、图标和语言文案在 `client/` 下按用途拆分 |
@@ -19,6 +20,8 @@
 - `npm run build`：从 `client/` 生成 DSH 使用的 `client.js`，请勿直接修改生成文件。变更接口时同步更新 `lib/protocol.mjs` 并重新构建。
 - `npm run check`：检查语法及前端源码与产物是否一致。`npm test`：运行离线功能测试。
 - `npm run release`：通过检查和测试后，在 `dist/` 生成 `dsh-chatsift-版本号.zip`（完整源码、页面、必要运行依赖和指南）和 `.tgz`（精简运行包）。给朋友发送 ZIP 即可。脚本只在本地打包。
+
+- 修改文档依赖时，同时核对 `package.json` 的 `bundleDependencies` 和 `scripts/release.mjs` 的 ZIP 文件清单。PDFium 需要本地 WASM 和第三方声明，Office 依赖 `yauzl`、`saxes` 和 `xmlchars`。在项目之外解压安装包，运行 `node --test test/documents.test.mjs` 验证解析器和工作线程可离线加载。
 
 ## 准备发布 PR
 

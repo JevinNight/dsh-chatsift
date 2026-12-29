@@ -425,6 +425,8 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
               job.name,
               `  ${job.done} / ${job.total} · `,
               running ? count('found', job.found) : taskStats(job),
+              job.files?.total > 0 &&
+                h('small', null, ' · ', count('fileRead', `${job.files.read} / ${job.files.total}`)),
               job.web?.available > 0 &&
                 h(
                   'small',

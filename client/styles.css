@@ -1172,3 +1172,109 @@
 .wc-guide-skip {
   margin-right: auto;
 }
+
+/* 附件卡片在消息、信息来源和窄抽屉中共用；操作区空间不足时自然换行。 */
+.wc-file-card,
+.wc-file-pages,
+.wc-file-nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.wc-file-card {
+  max-width: 520px;
+  margin-block: 8px 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.wc-root .wc-file-main {
+  flex: 1 1 210px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  white-space: normal;
+  text-align: left;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+.wc-root button.wc-file-main:hover {
+  color: var(--accent);
+  background: none;
+}
+.wc-file-type {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 50px;
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.wc-file-type[data-kind='pdf'] {
+  color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 10%, var(--bg));
+}
+.wc-file-type[data-kind='xlsx'] {
+  color: #299969;
+  background: color-mix(in srgb, #299969 10%, var(--bg));
+}
+.wc-file-name {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.wc-file-name strong {
+  font-weight: 600;
+}
+.wc-file-pages {
+  color: var(--muted);
+  font-size: 13px;
+}
+.wc-file-nav {
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.wc-file-nav:first-child {
+  margin-right: auto;
+}
+.wc-file-view {
+  overflow: auto;
+  max-height: calc(100dvh - 205px);
+  min-height: 120px;
+  background: var(--soft);
+  border-radius: 8px;
+  overscroll-behavior: contain;
+}
+.wc-file-view :is(img, video, audio) {
+  display: block;
+  max-width: none;
+  margin: auto;
+}
+.wc-file-view :is(video, audio, img:not([style])) {
+  max-width: 100%;
+}
+.wc-file-view pre,
+.wc-file-view details {
+  padding: 16px;
+}
+.wc-file-view summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.wc-root .wc-image-dialog .wc-modal-head h2 {
+  flex: 1;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.wc-root .wc-image-dialog .wc-modal-head h2 svg {
+  flex: none;
+}
