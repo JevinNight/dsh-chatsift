@@ -3,6 +3,8 @@ import { React, h, useEffect, useRef, useState } from './runtime.mjs';
 import { icon, Dialog } from './ui.mjs';
 import { allDates, datePresets, Pagination, Dates, dateError, usePinnedFilters } from './filters.mjs';
 import { ImportDialog } from './import.mjs';
+// 聊天筛选旁的管理入口，独立于 ZIP 导入流程维护来源分组。
+import { CategoryManager } from './categories.mjs';
 import { Photo, Transcript } from './messages.mjs';
 import { TopicEditor, ExtractDialog, Automatic } from './extraction.mjs';
 // 专题的自动提取、编辑和删除均从所属行打开。
@@ -48,6 +50,13 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
           const status = await request({ action: 'status' });
           if (token !== revision.current) return;
           setCategories(status.categories);
+          // 其他窗口也能删除来源。刷新时一并清掉失效的分组和该组的批次筛选。
+          if (criteria.category && !status.categories.some(group => group.id === criteria.category)) {
+            criteria = { ...criteria, category: null, batch: null };
+            setFilter(criteria);
+            setNotice(null);
+            page = 1;
+          }
           overview();
           showGuide = status.showGuide && categories === null;
         }
@@ -81,6 +90,9 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
       };
     }, []);
     const close = () => setDialog(null);
+    // 新建空分组不打断浏览；改名和删除刷新消息及专题规则，保留日期和已提交的关键词。
+    const categoryCreated = saved => setCategories(old => [saved, ...old]);
+    const categoryChanged = () => load(filter, result.page, true, true);
     const search = (category, value, range = dates) => {
       if (!!range.startDate !== !!range.endDate) return fail(t('incomplete'));
       if (range.startDate > range.endDate) return fail(t('reversed'));
@@ -518,16 +530,29 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
                     },
                   },
                   h(
-                    'select',
-                    {
-                      'aria-label': t('all'),
-                      value: filter.category || '',
-                      disabled: !categories,
-                      onChange: e => search(Number(e.target.value) || null, keyword),
-                    },
-                    h('option', { value: '' }, t('all')),
-                    ...(categories || []).map(c =>
-                      h('option', { key: c.id, value: c.id }, `${c.name} (${c.count})`),
+                    'div',
+                    { className: 'wc-bar wc-category-filter' },
+                    h(
+                      'select',
+                      {
+                        'aria-label': t('all'),
+                        value: filter.category || '',
+                        disabled: !categories,
+                        onChange: e => search(Number(e.target.value) || null, keyword),
+                      },
+                      h('option', { value: '' }, t('all')),
+                      ...(categories || []).map(c =>
+                        h('option', { key: c.id, value: c.id }, `${c.name} (${c.count})`),
+                      ),
+                    ),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        disabled: !categories || loading,
+                        onClick: () => setDialog({ categories: true }),
+                      },
+                      t('manageGroups'),
                     ),
                   ),
                   h(
@@ -635,6 +660,9 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
                   }),
             ),
       ),
+      dialog?.categories &&
+        categories &&
+        h(CategoryManager, { ...options, count, categories, created: categoryCreated, changed: categoryChanged }),
       dialog?.editor &&
         h(TopicEditor, {
           ...options,
@@ -738,7 +766,7 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
           onClose: close,
           fail,
           imported,
-          created: saved => setCategories(old => [saved, ...old]),
+          created: categoryCreated,
         }),
       dialog?.photo &&
         h(
