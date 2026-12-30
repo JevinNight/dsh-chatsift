@@ -524,14 +524,12 @@ function Information({
   request,
   fail,
   open,
-  edit,
   refresh,
   extractNow,
   running,
   scroller,
   sync,
   toggle,
-  automatic,
   saved,
 }) {
   const [filter, setFilter] = useState({ ...allDates, category: null, keyword: '', limit: 50, page: 1 });
@@ -630,18 +628,7 @@ function Information({
     h(
       'div',
       { className: 'wc-filters' },
-      h(
-        'div',
-        { className: 'wc-row wc-between wc-topic-title' },
-        h('h2', { className: 'wc-grow' }, topic.name),
-        h(
-          'button',
-          { className: 'wc-link', onClick: automatic },
-          t('auto'),
-          topic.auto.length ? ` · ${topic.auto.length}` : '',
-        ),
-        h('button', { className: 'wc-link', disabled: running, onClick: edit }, t('editTopic')),
-      ),
+      h('h2', { className: 'wc-topic-title' }, topic.name),
       h(
         'form',
         {

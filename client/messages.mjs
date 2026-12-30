@@ -59,7 +59,7 @@ function Photo({ row, request, t, open }) {
       );
 }
 
-function Transcript({ t, items, filter, open, remove, loading, request }) {
+function Transcript({ t, items, filter, open, selected, toggleSelection, loading, request }) {
   return items.map((row, index) => {
     const day = row.stamp.slice(0, 10);
     const sender = row.sender || t('legacy');
@@ -70,6 +70,17 @@ function Transcript({ t, items, filter, open, remove, loading, request }) {
       h(
         'article',
         { className: 'wc-item' },
+        h(
+          'label',
+          { className: 'wc-message-check' },
+          h('input', {
+            type: 'checkbox',
+            checked: selected.includes(row.id),
+            disabled: loading,
+            'aria-label': `${t('selectMessage')}: ${sender}, ${row.stamp}`,
+            onChange: event => toggleSelection(row.id, event.target.checked),
+          }),
+        ),
         h(
           'div',
           { className: 'wc-avatar', 'aria-hidden': true },
@@ -84,7 +95,6 @@ function Transcript({ t, items, filter, open, remove, loading, request }) {
             h('strong', null, highlight(sender, filter.keyword)),
             !filter.category && h('small', null, row.groupName),
             h('time', null, row.stamp.slice(11)),
-            h('button', { className: 'wc-link', disabled: loading, onClick: () => remove(row) }, t('remove')),
           ),
           row.file
             ? h(Attachment, { row, t, request, keyword: filter.keyword })

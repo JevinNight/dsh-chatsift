@@ -12,6 +12,9 @@ const icons = {
   refresh: 'M20 10a8 8 0 1 0 0 5 M20 4v6h-6',
   close: 'M6 6l12 12M18 6 6 18',
   plus: 'M12 4v16M4 12h16',
+  more: 'M5 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M12 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2M19 11a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
+  edit: 'M15 5l4 4M4 20l4-1L21 6l-4-4L4 15zM12 20h9',
+  trash: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   upload: 'M12 15V3m-5 5 5-5 5 5M4 14v5q0 2 2 2h12q2 0 2-2v-5',
   alert: 'M12 3 2 21h20ZM12 10v4m0 3v.2',
   file: 'M6 2h8l5 5v15H5V2h1M14 2v6h5M9 2v2m0 3v2m0 3v2m0 3v1',
@@ -36,13 +39,25 @@ function Icon({ name = 'chat', size, owner }) {
 }
 const icon = (name, size = 16) => h(Icon, { name, size });
 // 原生对话框负责焦点约束；校验失败时只关闭最上层提示，保留用户已选的文件和分组。
-function Dialog({ title, symbol, children, footer, onClose, locked, wide, drawer, t }) {
+function Dialog({ title, symbol, children, footer, onClose, locked, refreshing, wide, drawer, t }) {
   const ref = useRef(null);
   useEffect(() => {
     const node = ref.current;
     node.showModal();
     return () => node.close();
   }, []);
+  // 只记录完整内容的高度。连续切换条件时沿用同一个尺寸，加载占位不能反过来覆盖它。
+  const trackHeight = refreshing !== undefined;
+  useEffect(() => {
+    if (!trackHeight) return;
+    const node = ref.current;
+    const observer = new ResizeObserver(([entry]) => {
+      if (node.getAttribute('aria-busy') !== 'true')
+        node.style.setProperty('--wc-ready-height', `${entry.borderBoxSize[0].blockSize}px`);
+    });
+    observer.observe(node, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, [trackHeight]);
   const alert = symbol === 'alert';
   return h(
     'dialog',
@@ -51,6 +66,7 @@ function Dialog({ title, symbol, children, footer, onClose, locked, wide, drawer
       className: drawer ? 'wc-drawer' : wide ? 'wc-image-dialog' : '',
       role: alert ? 'alertdialog' : 'dialog',
       'aria-label': title,
+      'aria-busy': refreshing,
       onDragOver: e => e.preventDefault(),
       onDrop: e => e.preventDefault(),
       // 文件选择器取消也会触发 cancel，只处理当前对话框自身的关闭请求。

@@ -13,7 +13,7 @@ export async function apply(ctx) {
   let api;
   try {
     await library.upgrade();
-    api = createApi(library, hostModel(ctx), undefined, ctx.tools);
+    api = createApi(library, hostModel(ctx));
   } catch (error) {
     library.close();
     throw error;
