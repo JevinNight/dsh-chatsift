@@ -3,7 +3,7 @@ import { React, h, useEffect, useState } from './runtime.mjs';
 import { icon, Dialog } from './ui.mjs';
 import { Dates, dateError, dateParams } from './filters.mjs';
 // 生成建议只填入草稿，用户可以调整名称和类型后再保存。
-function TopicEditor({ t, request, fail, onClose, topic, saved, remove }) {
+function TopicEditor({ t, request, fail, onClose, topic, saved }) {
   const [name, setName] = useState(topic?.name || '');
   const [prompt, setPrompt] = useState(topic?.prompt || '');
   const [fields, setFields] = useState(topic?.fields || [{ name: '', type: 'text' }]);
@@ -45,12 +45,6 @@ function TopicEditor({ t, request, fail, onClose, topic, saved, remove }) {
       footer: h(
         React.Fragment,
         null,
-        topic &&
-          h(
-            'button',
-            { className: 'wc-danger-link wc-link', disabled: !!busy, onClick: () => remove(topic) },
-            t('deleteTopic'),
-          ),
         h('button', { onClick: onClose, disabled: !!busy }, t('cancel')),
         h(
           'button',
@@ -224,9 +218,12 @@ function ExtractDialog({
   // 切换识图期间保留外链列表，只有最新预览才能用于计算数量和提交任务。
   const current = rangeKey && estimate?.rangeKey === rangeKey ? estimate : null;
   const preview = current?.key === key ? current : null;
-  const links = current?.links ?? [];
+  // 旧范围的可选项只作只读占位，授权、数量和提交仍只认当前范围。
+  const refreshing = !!key && !preview;
+  const display = refreshing ? estimate : current;
+  const links = display?.links ?? [];
   const selected = current?.selected ?? [];
-  const approved = links.filter(link => selected.includes(link.url));
+  const approved = (current?.links ?? []).filter(link => selected.includes(link.url));
   // 同一条消息中命中多个网址时，只补提一次。
   const pending =
     preview && !preview.error
@@ -239,7 +236,10 @@ function ExtractDialog({
     });
   const [retry, retryPreview] = useState(0);
   useEffect(() => {
-    setEstimate(previous => (previous?.rangeKey === rangeKey ? { ...previous, key: null } : null));
+    setEstimate(previous => {
+      if (!key || !previous) return null;
+      return { ...previous, key: null, selected: previous.rangeKey === rangeKey ? previous.selected : [] };
+    });
     if (!key) return;
     let valid = true;
     const timer = setTimeout(
@@ -256,7 +256,12 @@ function ExtractDialog({
           },
           e => {
             if (valid) {
-              setEstimate(previous => ({ ...previous, key, rangeKey, error: true }));
+              setEstimate(previous => ({
+                ...(previous?.rangeKey === rangeKey ? previous : {}),
+                key,
+                rangeKey,
+                error: true,
+              }));
               fail(e.message);
             }
           },
@@ -297,6 +302,7 @@ function ExtractDialog({
         symbol: 'ai',
         onClose,
         locked: busy,
+        refreshing,
         footer: h(
           React.Fragment,
           null,
@@ -384,30 +390,36 @@ function ExtractDialog({
         links.length > 0 &&
           h(
             'div',
-            { className: 'wc-field' },
+            { className: 'wc-field', 'aria-busy': !current },
             h(
               'div',
               { className: 'wc-row wc-between' },
               h('strong', null, t('webTitle')),
               h('small', null, count('selected', selected.length)),
             ),
-            h('small', null, count('webHint', current.maxSelected)),
-            h(WebLinks, { links, selected, toggle, disabled: selected.length >= current.maxSelected }),
-            current.truncated && h('small', null, t('webMore')),
+            h('small', null, count('webHint', display.maxSelected)),
+            h(WebLinks, { links, selected, toggle, disabled: !current || selected.length >= display.maxSelected }),
+            display.truncated && h('small', null, t('webMore')),
           ),
-        (current?.pictures > 0 || images) &&
-          h(VisionChoice, { t, images, setImages, busy, pictures: current?.pictures }),
-        (current?.documents > 0 || documents) &&
+        (display?.pictures > 0 || images) &&
+          h(VisionChoice, {
+            t,
+            images,
+            setImages,
+            busy: busy || (refreshing && !current),
+            pictures: display?.pictures,
+          }),
+        (display?.documents > 0 || documents) &&
           h(DocumentChoice, {
             t,
             documents,
             setDocuments,
-            busy,
-            total: current?.documents,
-            pending: current?.pendingFiles,
+            busy: busy || (refreshing && !current),
+            total: display?.documents,
+            pending: display?.pendingFiles,
           }),
-        current?.unavailable > 0 && h('small', null, count('fileSkipped', current.unavailable)),
-        current?.unsupported && h('small', null, t('webUnsupported')),
+        display?.unavailable > 0 && h('small', null, count('fileSkipped', display.unavailable)),
+        display?.unsupported && h('small', null, t('webUnsupported')),
         h(
           'div',
           { className: 'wc-field' },
@@ -426,7 +438,7 @@ function ExtractDialog({
             (preview?.error
               ? h('button', { onClick: () => retryPreview(n => n + 1) }, t('refresh'))
               : !preview
-                ? h('small', null, t('loading'))
+                ? h('small', { className: 'wc-estimate', role: 'status' }, t('loading'))
                 : h(
                     'div',
                     { className: 'wc-estimate' },
@@ -598,6 +610,7 @@ function Automatic({ t, topic, categories, request, fail, onClose, saved }) {
       symbol: 'ai',
       onClose,
       locked: busy,
+      refreshing: !catalog,
       footer: h(
         React.Fragment,
         null,

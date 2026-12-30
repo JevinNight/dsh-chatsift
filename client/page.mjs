@@ -5,6 +5,8 @@ import { allDates, datePresets, Pagination, Dates, dateError, usePinnedFilters }
 import { ImportDialog } from './import.mjs';
 import { Photo, Transcript } from './messages.mjs';
 import { TopicEditor, ExtractDialog, Automatic } from './extraction.mjs';
+// 专题的自动提取、编辑和删除均从所属行打开。
+import { TopicActions } from './topic-actions.mjs';
 import { SyncSettings, SyncDialog } from './sync.mjs';
 import { Information, Details, InfoEditor } from './information.mjs';
 import styles from './styles.css';
@@ -19,6 +21,8 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
     const [dates, setDates] = useState(() => ({ startDate: filter.startDate, endDate: filter.endDate }));
     const [keyword, setKeyword] = useState('');
     const [result, setResult] = useState({ items: [], page: 1, total: 0 });
+    const [selectedMessages, setSelectedMessages] = useState([]);
+    const selectPageRef = useRef(null);
     const [loading, setLoading] = useState(true);
     const [dialog, setDialog] = useState(null);
     const [removing, setRemoving] = useState(false);
@@ -26,11 +30,18 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
     const [error, fail] = useState('');
     const revision = useRef(0);
     const scroller = useRef(null);
+    // 全选只覆盖当前页；查询和翻页时清空选择，避免筛选外的记录被误删。
+    const selectedOnPage = result.items.filter(item => selectedMessages.includes(item.id)).length;
+    const allOnPageSelected = result.items.length > 0 && selectedOnPage === result.items.length;
+    useEffect(() => {
+      if (selectPageRef.current) selectPageRef.current.indeterminate = selectedOnPage > 0 && !allOnPageSelected;
+    }, [selectedOnPage, allOnPageSelected]);
     // 同时切换分组和搜索时只接收最后一次结果；翻页始终使用已经提交的筛选条件。
     async function load(criteria, page = 1, refresh = false, keepPosition = false) {
       const token = ++revision.current;
       let showGuide = false;
       setLoading(true);
+      setSelectedMessages([]);
       setFilter(criteria);
       try {
         if (refresh) {
@@ -97,13 +108,13 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
       setKeyword('');
       load({ ...filter, ...allDates, keyword: '', batch: filter.batch ? null : notice.batch });
     };
-    const target = dialog?.remove;
-    // 删除后重新查询本页，补上下一页的首条消息并同步匹配总数。
-    const confirmRemove = async () => {
-      if (!target || removing) return;
+    const removeSelected = dialog?.removeSelected;
+    // 一次提交所选编号；服务端整批校验后软删除，再查询本页补位。
+    const confirmRemoveSelected = async () => {
+      if (!removeSelected?.length || removing) return;
       setRemoving(true);
       try {
-        const updated = await request({ action: 'deleteMessage', id: target.id });
+        const updated = await request({ action: 'deleteMessages', ids: removeSelected });
         setCategories(updated.categories);
         close();
         await load(filter, result.page, false, true);
@@ -114,6 +125,11 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
         setRemoving(false);
       }
     };
+    const toggleMessage = (id, checked) =>
+      setSelectedMessages(current =>
+        checked ? (current.includes(id) ? current : [...current, id]) : current.filter(item => item !== id),
+      );
+    const togglePageSelection = checked => setSelectedMessages(checked ? result.items.map(item => item.id) : []);
     const total = (categories || []).reduce((sum, c) => sum + c.count, 0);
     const filtered = total > 0 && !!(filter.keyword || filter.category || filter.startDate);
     // 两个标签共享任务状态；仅在任务运行时轮询，离开插件后后台仍可保存结果。
@@ -277,33 +293,37 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
             h(
               'aside',
               { className: 'wc-topics' },
-              h(
-                'div',
-                { className: 'wc-row wc-between' },
-                h('strong', null, t('topics')),
-                h(
-                  'button',
-                  {
-                    className: 'wc-link',
-                    onClick: addTopic,
-                    'aria-label': t('createTopic'),
-                    title: t('createTopic'),
-                  },
-                  icon('plus', 18),
-                ),
-              ),
+              h('h2', null, t('topics')),
               h(
                 'div',
                 { className: 'wc-topic-list' },
                 ...topics.map(topic =>
                   h(
-                    'button',
-                    { key: topic.id, 'aria-pressed': topic.id === active.id, onClick: () => choose(topic.id) },
-                    h('span', null, topic.name),
-                    h('small', null, topic.count),
+                    'div',
+                    { className: 'wc-topic-row', key: topic.id },
+                    h(
+                      'button',
+                      {
+                        className: 'wc-topic-select',
+                        title: topic.name,
+                        'aria-pressed': topic.id === active.id,
+                        onClick: () => choose(topic.id),
+                      },
+                      h('span', null, topic.name),
+                      h('small', null, topic.count),
+                    ),
+                    h(TopicActions, {
+                      t,
+                      topic,
+                      running: running && job.topic === topic.id,
+                      automatic: item => setDialog({ automatic: item }),
+                      edit: item => setDialog({ editor: true, topic: item }),
+                      remove: item => setConfirm({ topic: item }),
+                    }),
                   ),
                 ),
               ),
+              h('button', { className: 'wc-add-topic', onClick: addTopic }, icon('plus'), t('addTopic')),
             ),
           ),
           h(Information, {
@@ -320,8 +340,6 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
             running,
             toggle,
             saved,
-            automatic: () => setDialog({ automatic: active }),
-            edit: () => setDialog({ editor: true, topic: active }),
             open: (info, tags) => setDialog({ info, tags }),
             extractNow: startExtraction,
           }),
@@ -553,14 +571,43 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
                     t(filter.batch ? 'showAll' : 'thisBatch'),
                   ),
                 ),
+              result.items.length > 0 &&
+                h(
+                  'div',
+                  { className: 'wc-message-bulk-bar' },
+                  h(
+                    'label',
+                    { className: 'wc-check' },
+                    h('input', {
+                      ref: selectPageRef,
+                      type: 'checkbox',
+                      checked: allOnPageSelected,
+                      disabled: loading,
+                      onChange: event => togglePageSelection(event.target.checked),
+                    }),
+                    t('selectPage'),
+                  ),
+                  h('small', { className: 'wc-sub' }, count('selectedMessages', selectedMessages.length)),
+                  h(
+                    'button',
+                    {
+                      className: 'wc-danger',
+                      disabled: loading || removing || selectedMessages.length === 0,
+                      onClick: () => setDialog({ removeSelected: [...selectedMessages] }),
+                    },
+                    icon('trash'),
+                    t('remove'),
+                  ),
+                ),
               h(Transcript, {
                 t,
                 request,
                 items: result.items,
                 filter,
+                selected: selectedMessages,
+                toggleSelection: toggleMessage,
                 loading,
                 open: item => setDialog({ photo: item }),
-                remove: item => setDialog({ remove: item }),
               }),
               !result.items.length
                 ? loading
@@ -594,10 +641,10 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
           topic: dialog.topic,
           saved: id => {
             close();
-            choose(id);
+            // 仅新建后跳转；从其他专题的菜单编辑时保留正在浏览的信息和筛选。
+            if (!dialog.topic) choose(id);
             overview();
           },
-          remove: topic => setConfirm({ topic }),
         }),
       dialog?.extract &&
         h(ExtractDialog, {
@@ -706,12 +753,12 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
           },
           h(Photo, { row: dialog.photo, t, request }),
         ),
-      target &&
+      removeSelected &&
         h(
           Dialog,
           {
             t,
-            title: t('removeTitle'),
+            title: count('removeSelectedTitle', removeSelected.length),
             symbol: 'alert',
             onClose: close,
             locked: removing,
@@ -721,23 +768,13 @@ export function createPage({ subscribe, snapshot, t, count, request }) {
               h('button', { onClick: close, disabled: removing }, t('cancel')),
               h(
                 'button',
-                { className: 'wc-danger', onClick: confirmRemove, disabled: removing },
+                { className: 'wc-danger', onClick: confirmRemoveSelected, disabled: removing },
                 t(removing ? 'removing' : 'confirmRemove'),
               ),
             ),
           },
-          h('p', null, t('removeHint')),
-          h(
-            'div',
-            { className: 'wc-preview' },
-            h('strong', null, target.groupName),
-            h(
-              'p',
-              { className: 'wc-sub' },
-              [target.sender || t('legacy'), target.stamp].filter(Boolean).join(' · '),
-            ),
-            target.picture ? h(Photo, { row: target, t, request }) : h('pre', null, target.body),
-          ),
+          h('p', null, t('removeSelectedHint')),
+          h('p', { className: 'wc-sub' }, count('selectedMessages', removeSelected.length)),
         ),
       webPages &&
         h(

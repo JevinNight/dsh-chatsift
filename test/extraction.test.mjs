@@ -1,10 +1,20 @@
 /** 信息库离线联调只使用临时聊天库和可控的流式回复，不读取用户数据或请求线上模型。 */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
+import { createHash } from 'node:crypto';
 import { createApi } from '../lib/api.mjs';
 import { Library } from '../lib/library.mjs';
 
@@ -24,7 +34,7 @@ const posting = (publisher, sources = [publisher]) => ({
   values: ['骑行', '光谷'],
 });
 
-async function setup(t, respond, reader, tools) {
+async function setup(t, respond, reader, syncRequest) {
   const dir = mkdtempSync(join(tmpdir(), 'wc-information-'));
   const path = join(dir, 'messages.sqlite');
   const lib = new Library(path);
@@ -41,9 +51,9 @@ async function setup(t, respond, reader, tools) {
       yield { type: 'finish', reason: { kind: 'stop' } };
     },
   };
-  const api = createApi(lib, () => respond && model, reader, tools);
-  t.after(() => {
-    api.close();
+  const api = createApi(lib, () => respond && model, reader, syncRequest);
+  t.after(async () => {
+    await api.close();
     rmSync(dir, { recursive: true, force: true });
   });
   const call = async (action, params = {}) =>
@@ -478,139 +488,6 @@ test('外链等待期间停止不再请求模型，也不写入进度', async t 
   assert.equal((await call('preview', scope)).pending, 1);
 });
 
-// 同步测试只记录 DSH 工具调用参数，不接触真实知识库。
-async function syncSample(t) {
-  const writes = [];
-  const servers = [
-    ['notion', 'notion-create-pages', ['pages', 'parent'], '012345678901234567890123456789ab'],
-    ['obsidian', 'write_note', ['path', 'content', 'mode'], '微信信息库/活动'],
-    ['ima', 'upload_file_to_knowledge_base', ['knowledge_base_id', 'file_name', 'content_base64'], 'sample-id'],
-  ];
-  const targets = servers.map(([kind, tool, , target]) => ({
-    kind,
-    name: `mcp__${kind}__${tool}`,
-    enabled: true,
-    target,
-  }));
-  const definitions = servers.map(([, , keys], i) => ({
-    name: targets[i].name,
-    parameters: { properties: Object.fromEntries(keys.map(k => [k, {}])) },
-  }));
-  const tools = {
-    getAll: () => definitions,
-    execute: async ({ calls: [call] }) => {
-      const args = JSON.parse(call.arguments);
-      writes.push(args);
-      const structuredContent = args.pages
-        ? { pages: [{ id: '1234567890abcdef1234567890abcdef' }] }
-        : args.path
-          ? { success: true, path: args.path }
-          : { media_id: 'sample', knowledge_base_id: args.knowledge_base_id };
-      return { results: [{ result: { isError: false, value: { content: [], structuredContent } } }] };
-    },
-  };
-  const env = await setup(t, ({ messages }) => ({ records: messages.map(m => posting(m.id)) }), undefined, tools);
-  env.add(env.a, ['原始活动通知，包含不应外发的闲聊', '另一段原文']);
-  await env.start();
-  await env.finish();
-  const ids = (await env.call('information', { topic: env.topic })).items.map(i => i.id);
-  const preview = (i, extra = {}) =>
-    env.call('syncPreview', {
-      topic: env.topic,
-      ids,
-      name: targets[i]?.name ?? 'markdown',
-      revision: 1,
-      ...extra,
-    });
-  const send = (plan, extra = {}) => env.call('syncSend', { token: plan.token, id: ids[0], ...extra });
-  return { ...env, writes, targets, tools, definitions, ids, preview, send };
-}
-
-test('同步默认关闭，支持三个开关、独立手动写入、来源可选和跨重启去重', async t => {
-  const { api, path, writes, call, preview, send, targets, ids, topic } = await syncSample(t);
-  assert.deepEqual((await call('syncConnections')).targets, []);
-  assert.throws(() => api.read({ action: 'syncSend' }));
-  assert.ok((await preview(0, { revision: 0 })).error);
-  const exported = await preview(-1);
-  assert.equal(exported.items.length, 2);
-  assert.doesNotMatch(JSON.stringify(exported), /闲聊|原文|小李/);
-  const config = await call('syncSettings', { revision: 0, targets });
-  assert.equal(config.revision, 1);
-  const plans = await Promise.all([preview(0), preview(1), preview(2)]);
-  assert.equal(writes.length, 0);
-  for (const plan of plans) {
-    assert.ok((await send(plan, { id: 999 })).error);
-    assert.equal((await send(plan)).state, 'sent');
-    assert.ok((await send(plan)).error);
-  }
-  assert.equal(writes.length, 3);
-  assert.equal(writes[0].parent.page_id, '01234567-8901-2345-6789-0123456789ab');
-  assert.equal(writes[0].pages[0].properties.title, '周末骑行');
-  assert.match(writes[1].path, /^微信信息库\/活动\/周末骑行-.*\.md$/);
-  assert.equal(writes[1].mode, 'append');
-  assert.equal(Buffer.from(writes[2].content_base64, 'base64').toString(), writes[1].content);
-  assert.doesNotMatch(writes[1].content, /小李|原文|闲聊/);
-  assert.match((await preview(0, { source: true })).items[0].text, /小李/);
-  const other = createApi(new Library(path), undefined, undefined, { getAll: () => [], execute() {} });
-  try {
-    assert.deepEqual(
-      (
-        await (
-          await other.fetch(
-            new Request('http://offline/', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: '{"action":"syncConnections"}',
-            }),
-          )
-        ).json()
-      ).targets,
-      config.targets,
-    );
-  } finally {
-    other.close();
-  }
-  assert.deepEqual(
-    (await preview(0)).items.map(i => i.state),
-    ['synced', 'ready'],
-  );
-  const plan = await preview(1);
-  assert.ok((await call('syncSettings', { revision: 1, targets: [] })).revision);
-  assert.ok((await call('syncSend', { id: ids[1], token: plan.token })).error);
-  assert.equal(writes.length, 3);
-  assert.equal((await call('information', { topic })).total, 2);
-});
-
-test('目标越界、工具更换、信息更新或缺少明确回执时不误报成功，不自动重试', async t => {
-  const { call, preview, send, targets, tools, lib, ids, definitions } = await syncSample(t);
-  assert.ok((await call('syncSettings', { revision: 0, targets: [{ ...targets[1], target: '../越界' }] })).error);
-  assert.ok(
-    (await call('syncSettings', { revision: 0, targets: [{ ...targets[1], name: 'mcp__other__write_note' }] }))
-      .error,
-  );
-  await call('syncSettings', { revision: 0, targets });
-  const old = await preview(0);
-  definitions[0] = { ...definitions[0] };
-  assert.match((await send(old)).error, /变化/);
-  const changed = await preview(1);
-  lib.db.prepare('UPDATE insights SET summary=? WHERE id=?').run('已修改', ids[0]);
-  assert.match((await send(changed)).error, /变化/);
-  let calls = 0;
-  tools.execute = async () => {
-    calls++;
-    return { results: [{ result: { isError: false, content: [{ type: 'text', text: '未知' }] } }] };
-  };
-  assert.match((await send(await preview(2))).error, /核对/);
-  const again = await preview(2);
-  assert.equal(again.items[0].state, 'unknown');
-  assert.ok((await send(again)).error);
-  assert.equal(calls, 1);
-  assert.ok((await send(again, { retry: true })).error);
-  assert.equal(calls, 2);
-  definitions[1].parameters.properties.mode = { enum: ['overwrite'] };
-  assert.equal((await call('syncConnections')).items.length, 2);
-});
-
 test('跨分组归并保留人工内容、收藏与全部来源，筛选按同一次发布，重提不复活副本', async t => {
   const { call, scope, topic, add, a, b, start, finish, lib } = await setup(t, ({ messages }) => ({
     records: [posting(messages[0].id)],
@@ -804,4 +681,390 @@ test('Excel 拒绝未选择的导出并严格限定选中项，不附带原文�
   assert.match(all, /00123&lt;&amp;&gt;/);
   assert.equal((await exportFile([2, 3])).match(/<row /g).length, 3);
   assert.match(await exportFile([1, 53]), /刷新/);
+});
+
+test('批量同步只写预览选中的条目，保留勾选顺序，不带出未选分组、原文或提交时夹带的条目', async t => {
+  const { add, a, b, topic, start, finish, call, path } = await setup(t, ({ messages }) => ({
+    records: messages.filter(m => !m.context).map(m => ({ ...posting(m.id), title: `活动编号${m.id}` })),
+  }));
+  add(a, ['甲原文一', '甲原文二', '甲原文三']);
+  add(b, ['乙原文']);
+  await start({ topic, groups: [a, b] });
+  assert.equal((await finish()).found, 4);
+  const vault = join(dirname(path), '临时库');
+  mkdirSync(join(vault, '.obsidian'), { recursive: true });
+  const { revision } = await call('syncConfigure', { revision: 0, kind: 'obsidian', vault, target: '汇总' });
+  const scope = { topic, name: 'obsidian', revision };
+  const { catalog, choice } = await call('syncFiles', scope);
+  const preview = ids => call('syncPreview', { ...scope, catalog, choice, ids });
+  assert.ok((await preview([])).error);
+  assert.ok((await preview([2, 2])).error);
+  const plan = await preview([3, 2]);
+  assert.equal((await call('syncSend', { token: plan.token, ids: [1, 4] })).count, 2);
+  const text = readFileSync(join(vault, '汇总', `${choice.title}.md`), 'utf8');
+  assert.deepEqual(text.match(/活动编号\d/g), ['活动编号3', '活动编号2']);
+  assert.doesNotMatch(text, /原文/);
+});
+
+// 直连接口只用合成账号和临时笔记库，云端请求经注入的模拟传输层记录，不访问真实服务。
+const pageId = '01234567-8901-2345-6789-0123456789ab';
+const notionConfig = {
+  kind: 'notion',
+  key: 'ntn_test-private',
+  target: `https://www.notion.so/Team-${pageId.replaceAll('-', '')}?pvs=4`,
+};
+const imaConfig = { kind: 'ima', key: 'ima-test-private', clientId: 'iam-client-private', target: 'second' };
+async function syncSample(t) {
+  const requests = [];
+  // 使用可变化的云端目录，模拟分页、并发改名和再次打开时的当日默认选择。
+  const mode = { pages: [], media: [{ media_id: 'pdf', title: '手册.pdf', media_type: 1 }] };
+  const request = async (url, options) => {
+    const { headers, method, redirect } = options;
+    const body = options.body && JSON.parse(options.body);
+    const action = url.split('/').pop();
+    requests.push({ url, method, headers, body, action, redirect });
+    if (url.startsWith('https://api.notion.com/v1/')) {
+      if (mode.notionError) return Response.json({ message: notionConfig.key }, { status: 401 });
+      if (url.includes(`/blocks/${pageId}/children?`))
+        return Response.json(
+          url.includes('start_cursor=next')
+            ? {
+                results: mode.pages.map(({ id, title }) => ({ type: 'child_page', id, child_page: { title } })),
+                has_more: false,
+              }
+            : { results: [{ type: 'paragraph' }], has_more: true, next_cursor: 'next' },
+        );
+      if (method === 'GET')
+        return Response.json({
+          object: 'page',
+          id: pageId,
+          properties: { title: { type: 'title', title: [{ plain_text: '周末活动' }] } },
+        });
+      if (method === 'PATCH')
+        return Response.json({ object: 'page_markdown', id: mode.wrong ? 'wrong' : url.split('/').at(-2) });
+      const id = `22222222-3333-4444-5555-${String(mode.pages.length).padStart(12, '0')}`;
+      if (!mode.wrong) mode.pages.push({ id, title: body.properties.title.title[0].text.content });
+      return Response.json({ object: 'page', id, parent: { page_id: mode.wrong ? 'other' : pageId } });
+    }
+    const reply = data => Response.json({ code: 0, data });
+    if (action === 'get_addable_knowledge_base_list') {
+      if (mode.authError) return Response.json({ code: 200002, msg: imaConfig.key });
+      if (mode.empty) return reply({ is_end: true, addable_knowledge_base_list: [] });
+      return reply({
+        is_end: !!body.cursor,
+        next_cursor: 'page-2',
+        addable_knowledge_base_list: [
+          { id: body.cursor ? 'second' : 'first', name: '活动库', creator: '私密字段' },
+        ],
+      });
+    }
+    if (action === 'get_knowledge_list') return reply({ knowledge_list: mode.media, is_end: true });
+    if (action === 'import_doc') return reply({ note_id: 'personal-note' });
+    if (action === 'add_knowledge') {
+      if (mode.wrong) return reply({});
+      mode.media.push({ media_id: 'm1', title: body.title });
+      return reply({ media_id: 'm1' });
+    }
+    if (action === 'get_media_info' && body.media_id === 'unknown-type') return reply({ media_type: 9 });
+    if (action === 'get_media_info')
+      return reply({ media_type: 11, notebook_ext_info: { notebook_id: 'personal-note' } });
+    if (action === 'append_doc') return reply({ note_id: mode.wrong ? 'other' : 'personal-note' });
+    throw new Error('意外请求');
+  };
+  const env = await setup(
+    t,
+    ({ messages }) => ({ records: messages.map(m => posting(m.id)) }),
+    undefined,
+    request,
+  );
+  env.add(env.a, ['原始活动通知，包含不应外发的闲聊', '另一段原文']);
+  await env.start();
+  await env.finish();
+  const ids = (await env.call('information', { topic: env.topic })).items.map(i => i.id);
+  const vault = join(dirname(env.path), '测试笔记库');
+  mkdirSync(join(vault, '.obsidian'), { recursive: true });
+  const obsidian = { kind: 'obsidian', vault, target: '微信信息库/活动' };
+  const files = (name, revision) => env.call('syncFiles', { topic: env.topic, name, revision });
+  const preview = async (name, revision, extra = {}) => {
+    const list = name === 'markdown' ? {} : await files(name, revision);
+    if (list.error) return list;
+    return env.call('syncPreview', {
+      topic: env.topic,
+      ids,
+      name,
+      revision,
+      catalog: list.catalog,
+      choice: list.choice,
+      ...extra,
+    });
+  };
+  const send = (plan, extra = {}) => env.call('syncSend', { token: plan.token, ...extra });
+  return { ...env, ids, request, requests, mode, obsidian, files, preview, send };
+}
+
+test('三个目标在面板独立配置，测试和预览不写入；只读工具、配置响应和数据库不暴露凭据', async t => {
+  const { call, api, lib, preview, obsidian, requests, path, request } = await syncSample(t);
+  assert.deepEqual((await call('syncConnections')).targets, []);
+  assert.throws(() => api.read({ action: 'syncConnections' }));
+  assert.throws(() => api.read({ action: 'syncSend' }));
+  assert.ok((await preview('notion', 0)).error);
+  assert.doesNotMatch(JSON.stringify(await preview('markdown', 0)), /闲聊|原文|小李/);
+  let revision = 0;
+  for (const config of [notionConfig, obsidian, imaConfig]) {
+    assert.ok((await call('syncTest', { revision, ...config })).label);
+    assert.equal((await call('syncConnections')).revision, revision);
+    const saved = await call('syncConfigure', { revision, ...config });
+    assert.equal(saved.revision, ++revision, saved.error);
+    assert.doesNotMatch(JSON.stringify(saved), /secret|clientId|ntn_/);
+    for (const secret of [imaConfig.key, imaConfig.clientId, notionConfig.key])
+      assert.ok(!JSON.stringify(saved).includes(secret));
+  }
+  const stored = lib.db.prepare('select settings from knowledge_settings').get().settings;
+  for (const secret of [imaConfig.key, imaConfig.clientId, notionConfig.key]) assert.ok(!stored.includes(secret));
+  assert.ok(existsSync(join(dirname(path), '.sync-key')));
+  for (const kind of ['notion', 'obsidian', 'ima']) assert.ok((await preview(kind, 3)).token);
+  assert.ok(
+    requests.every(
+      r => r.method === 'GET' || ['get_addable_knowledge_base_list', 'get_knowledge_list'].includes(r.action),
+    ),
+  );
+  assert.doesNotMatch(JSON.stringify(requests), /骑行|闲聊/);
+  assert.equal(existsSync(join(obsidian.vault, obsidian.target)), false);
+  const other = createApi(new Library(path), undefined, undefined, request);
+  try {
+    const tested = await other.fetch(
+      new Request('http://offline/', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'syncTest', kind: 'notion', target: pageId, revision: 3 }),
+      }),
+    );
+    assert.deepEqual(await tested.json(), { label: '周末活动' });
+  } finally {
+    other.close();
+  }
+  const draft = await preview('notion', 3);
+  assert.equal((await call('syncSettings', { kind: 'notion', enabled: false, revision: 3 })).revision, 4);
+  assert.ok((await call('syncSettings', { kind: 'ima', remove: true, revision: 3 })).error);
+  assert.ok((await call('syncSend', { token: draft.token })).error);
+  assert.ok((await preview('notion', 4)).error);
+  const removed = await call('syncSettings', { kind: 'notion', remove: true, revision: 4 });
+  assert.deepEqual(
+    removed.targets.map(c => c.kind),
+    ['obsidian', 'ima'],
+  );
+  assert.ok((await call('syncTest', { kind: 'notion', target: pageId, revision: 5 })).error);
+});
+
+test('Notion 只向官方父页面发送预览，拒绝过时内容，缺失正确回执需要显式核对', async t => {
+  const { call, preview, send, mode, requests, lib, ids } = await syncSample(t);
+  assert.ok(
+    (await call('syncConfigure', { revision: 0, ...notionConfig, target: `https://other.invalid/${pageId}` }))
+      .error,
+  );
+  assert.equal(requests.length, 0);
+  await call('syncConfigure', { revision: 0, ...notionConfig });
+  const changed = await preview('notion', 1);
+  lib.db.prepare('UPDATE insights SET summary=? WHERE id=?').run('已修改', ids[0]);
+  assert.match((await send(changed)).error, /变化/);
+  mode.wrong = true;
+  const plan = await preview('notion', 1);
+  assert.ok((await send(plan, { id: 999 })).error);
+  assert.match((await send(plan)).error, /核对/);
+  const retry = await preview('notion', 1);
+  assert.equal(retry.items[0].state, 'unknown');
+  assert.ok((await send(retry)).error);
+  mode.wrong = false;
+  assert.equal((await send(retry, { retry: true })).state, 'sent');
+  assert.deepEqual(
+    (await preview('notion', 1)).items.map(i => i.state),
+    ['synced', 'synced'],
+  );
+  assert.match((await preview('notion', 1, { source: true })).items[0].text, /小李/);
+  const writes = requests.filter(r => r.method === 'POST');
+  assert.equal(writes.length, 2);
+  const { url, body, headers, redirect } = writes[0];
+  assert.equal(url, 'https://api.notion.com/v1/pages');
+  assert.equal(redirect, 'error');
+  assert.equal(headers.Authorization, `Bearer ${notionConfig.key}`);
+  assert.equal(body.parent.page_id, pageId);
+  assert.equal(body.properties.title.title[0].text.content, plan.file.title);
+  assert.equal(body.markdown.match(/# 周末骑行/g).length, 2);
+  assert.match(body.markdown, /已修改/);
+  assert.doesNotMatch(body.markdown, /小李|原文|闲聊/);
+  mode.notionError = true;
+  const failed = await preview('notion', 1);
+  assert.match(failed.error, /令牌/);
+  assert.doesNotMatch(failed.error, /ntn_/);
+});
+
+test('Notion 翻页找到当天页面，仅追加本批新增内容；同名歧义、跨库编号和预览后改名均须重新选择', async t => {
+  const { call, files, preview, send, requests, ids, mode } = await syncSample(t);
+  await call('syncConfigure', { ...notionConfig, revision: 0 });
+  const first = await preview('notion', 1, { ids: ids.slice(0, 1) });
+  assert.equal(first.file.title, `活动 ${new Date().toLocaleDateString('sv-SE')}`);
+  const stale = await preview('notion', 1);
+  assert.deepEqual(await send(first), { state: 'sent', count: 1 });
+  assert.match((await send(stale)).error, /变化/);
+  const second = await preview('notion', 1);
+  assert.equal(second.file.id, mode.pages[0].id);
+  assert.deepEqual(
+    second.items.map(i => i.state),
+    ['synced', 'ready'],
+  );
+  assert.deepEqual(await send(second), { state: 'sent', count: 1 });
+  const patch = requests.filter(r => r.method === 'PATCH');
+  assert.equal(patch.length, 1);
+  assert.equal(patch[0].url, `https://api.notion.com/v1/pages/${second.file.id}/markdown`);
+  assert.deepEqual(patch[0].body.insert_content, {
+    position: { type: 'end' },
+    content: '\n\n' + second.items[1].text,
+  });
+  assert.ok((await preview('notion', 1, { choice: { id: pageId } })).error);
+  mode.pages.push({ id: '22222222-3333-4444-5555-aaaaaaaaaaaa', title: first.file.title });
+  assert.equal((await files('notion', 1)).choice, null);
+  assert.match((await preview('notion', 1, { choice: { title: first.file.title } })).error, /同名/);
+  const manual = await preview('notion', 1, { choice: { id: mode.pages[1].id } });
+  mode.pages[1].title = '已改名';
+  assert.equal((await send(manual)).state, 'unsent');
+  assert.equal(requests.filter(r => r.method === 'PATCH').length, 1);
+});
+
+test('Obsidian 合并到一份笔记，追加保留原文，拒绝越界、符号链接、同名覆盖和面板夹带路径', async t => {
+  const { call, preview, send, obsidian, requests, path } = await syncSample(t);
+  const { vault, target } = obsidian;
+  const outside = dirname(path);
+  symlinkSync(outside, join(vault, '跳转'), 'dir');
+  for (const patch of [
+    { vault: outside },
+    { target: '../越界' },
+    { target: '.obsidian' },
+    { target: '跳转/活动' },
+    { target: '/临时' },
+    { target: 'C:\\data' },
+  ]) {
+    assert.ok((await call('syncConfigure', { revision: 0, ...obsidian, ...patch })).error);
+  }
+  assert.equal((await call('syncConfigure', { revision: 0, ...obsidian })).revision, 1);
+  for (const choice of [{ title: '../越界' }, { title: '.md' }, { id: '../越界.md' }])
+    assert.ok((await preview('obsidian', 1, { choice })).error);
+  const plan = await preview('obsidian', 1);
+  assert.deepEqual(await send(plan, { target: outside, file: 'other.md', text: '注入内容' }), {
+    state: 'sent',
+    count: 2,
+  });
+  const folder = join(vault, target);
+  const daily = plan.file.title + '.md';
+  assert.deepEqual(readdirSync(folder), [daily]);
+  const batch = plan.items.map(i => i.text.trimEnd()).join('\n\n---\n\n') + '\n';
+  assert.equal(readFileSync(join(folder, daily), 'utf8'), batch);
+  assert.ok((await preview('obsidian', 1)).items.every(i => i.state === 'synced'));
+  const create = await preview('obsidian', 1, { choice: { title: '手动.md' } });
+  const existing = join(folder, '手动.md');
+  writeFileSync(existing, '已有笔记');
+  assert.equal((await send(create)).state, 'unsent');
+  assert.equal(readFileSync(existing, 'utf8'), '已有笔记');
+  const append = await preview('obsidian', 1, { choice: { id: '手动.md' } });
+  assert.equal((await send(append)).count, 2);
+  assert.equal(readFileSync(existing, 'utf8'), '已有笔记\n\n' + batch);
+  const replace = await preview('obsidian', 1, { choice: { id: '手动.md' }, source: true });
+  rmSync(existing);
+  symlinkSync(join(folder, daily), existing);
+  assert.equal((await send(replace)).state, 'unsent');
+  assert.equal(readFileSync(join(folder, daily), 'utf8'), batch);
+  assert.equal(requests.length, 0);
+});
+
+test('ima 可写库分页同名区分、权限变化拦截；合并为一份笔记并按笔记编号追加', async t => {
+  const { call, preview, send, mode, requests, files } = await syncSample(t);
+  const payload = { ...imaConfig, revision: 0 };
+  assert.deepEqual((await call('syncImaBases', payload)).items, [
+    { id: 'first', name: '活动库 · first' },
+    { id: 'second', name: '活动库 · second' },
+  ]);
+  assert.match((await call('syncConfigure', { ...payload, target: 'bad' })).error, /可写/);
+  assert.equal((await call('syncConfigure', payload)).revision, 1);
+  mode.authError = true;
+  const failed = await preview('ima', 1);
+  assert.match(failed.error, /授权/);
+  assert.doesNotMatch(failed.error, /private/);
+  mode.authError = false;
+  mode.empty = true;
+  assert.equal((await preview('ima', 1)).token, undefined);
+  assert.ok(requests.every(r => r.action === 'get_addable_knowledge_base_list'));
+  mode.empty = false;
+  assert.equal((await files('ima', 1)).files[0].readOnly, true);
+  assert.match((await preview('ima', 1, { choice: { id: 'pdf' } })).error, /追加/);
+  mode.media.push({ media_id: 'unknown-type', title: '类型未标出的附件' });
+  assert.match((await preview('ima', 1, { choice: { id: 'unknown-type' } })).error, /追加/);
+  assert.ok(!requests.some(r => r.action === 'append_doc'));
+  const plan = await preview('ima', 1);
+  assert.deepEqual(await send(plan), { state: 'sent', count: 2 });
+  const [create, add] = requests.slice(-2);
+  assert.equal(create.url, 'https://ima.qq.com/openapi/note/v1/import_doc');
+  assert.equal(
+    create.body.content,
+    `# ${plan.file.title}\n\n${plan.items.map(i => i.text.trimEnd()).join('\n\n---\n\n')}\n`,
+  );
+  assert.equal(add.action, 'add_knowledge');
+  assert.deepEqual(add.body, {
+    knowledge_base_id: imaConfig.target,
+    title: plan.file.title,
+    media_type: 11,
+    note_info: { content_id: 'personal-note' },
+  });
+  assert.ok((await preview('ima', 1)).items.every(i => i.state === 'synced'));
+  const append = await preview('ima', 1, { source: true });
+  assert.equal(append.file.id, 'm1');
+  assert.equal((await send(append)).count, 2);
+  assert.equal(requests.at(-1).action, 'append_doc');
+  assert.equal(requests.at(-1).body.note_id, 'personal-note');
+  assert.equal(requests.at(-1).body.content.match(/来源：/g).length, 2);
+  assert.ok(requests.every(r => r.redirect === 'error'));
+  mode.wrong = true;
+  const extra = { choice: { title: '另一份笔记' } };
+  assert.match((await send(await preview('ima', 1, extra))).error, /我的笔记/);
+  assert.ok((await preview('ima', 1, extra)).items.every(i => i.state === 'unknown'));
+});
+
+test('旧连接停用，重新配置相同目标时迁移成功与待核对状态，旧库身份需明确确认', async t => {
+  const { call, preview, obsidian, lib, requests } = await syncSample(t);
+  const legacy = [
+    { kind: 'obsidian', target: obsidian.target, name: 'obsidian_append', enabled: true },
+    { kind: 'notion', target: pageId, name: 'mcp__notion__notion-create-pages', enabled: true },
+  ];
+  lib.db.prepare('UPDATE knowledge_settings SET settings=?').run(JSON.stringify(legacy));
+  const old = await call('syncConnections');
+  assert.ok(old.targets.every(c => c.legacy && !c.enabled));
+  assert.ok((await preview('notion', 0)).error);
+  assert.equal(requests.length, 0);
+  const { items } = await preview('markdown', 0);
+  for (const { name, target } of legacy) {
+    const hash = createHash('sha256')
+      .update(JSON.stringify([name, target]))
+      .digest('hex');
+    for (const [i, item] of items.entries())
+      lib.db.prepare('INSERT INTO knowledge_sync VALUES (?,?,?,?)').run(item.id, hash, item.digest, i);
+  }
+  await call('syncConfigure', { revision: 0, ...obsidian, inherit: true });
+  await call('syncConfigure', { revision: 1, ...notionConfig });
+  for (const kind of ['obsidian', 'notion'])
+    assert.deepEqual(
+      (await preview(kind, 2)).items.map(i => i.state),
+      ['unknown', 'legacy'],
+    );
+  const legacyPlan = await preview('obsidian', 2);
+  assert.ok((await call('syncSend', { token: legacyPlan.token })).error);
+  assert.equal((await call('syncSend', { token: legacyPlan.token, includeLegacy: true })).count, 1);
+  assert.deepEqual(
+    (await preview('obsidian', 2)).items.map(i => i.state),
+    ['unknown', 'synced'],
+  );
+  const other = join(dirname(obsidian.vault), '另一个库');
+  mkdirSync(join(other, '.obsidian'), { recursive: true });
+  await call('syncConfigure', { revision: 2, ...obsidian, vault: other, inherit: true });
+  assert.deepEqual(
+    (await preview('obsidian', 3)).items.map(i => i.state),
+    ['ready', 'ready'],
+  );
 });

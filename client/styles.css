@@ -286,6 +286,7 @@
 }
 
 .wc-root dialog {
+  --wc-ready-height: auto;
   position: fixed;
   inset: 0;
   margin: auto;
@@ -341,6 +342,16 @@
 }
 .wc-root dialog[role='alertdialog'] {
   width: min(390px, calc(100vw - 32px));
+}
+/* 刷新时让正文填满上一次的可用空间，页脚和居中位置保持不动，仍受视口最大高度约束。 */
+.wc-root dialog[aria-busy='true'] {
+  height: var(--wc-ready-height);
+}
+.wc-root dialog[aria-busy='true'] > .wc-modal-body {
+  flex-grow: 1;
+}
+.wc-root :is(.wc-field, small)[aria-busy='true'] {
+  opacity: 0.55;
 }
 .wc-root .wc-modal-body {
   white-space: normal;
@@ -441,6 +452,33 @@
   align-items: flex-start;
   padding: 17px 4px;
 }
+.wc-message-bulk-bar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 4px;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.wc-message-bulk-bar > .wc-check {
+  white-space: nowrap;
+}
+.wc-message-bulk-bar > small {
+  text-align: right;
+  white-space: nowrap;
+}
+.wc-root .wc-message-bulk-bar button {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+.wc-message-check {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-top: 10px;
+  cursor: pointer;
+}
 .wc-item + .wc-item {
   border-top: 1px solid var(--line);
 }
@@ -459,15 +497,6 @@
   margin-left: auto;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
-}
-.wc-root .wc-item .wc-link {
-  min-height: 24px;
-  padding: 0 4px;
-  color: var(--muted);
-}
-.wc-root .wc-item .wc-link:enabled:hover {
-  color: var(--danger);
-  background: color-mix(in srgb, var(--danger) 8%, transparent);
 }
 .wc-root .wc-avatar {
   display: grid;
@@ -590,32 +619,129 @@
   flex: 1 1 184px;
 }
 .wc-topics {
+  display: flex;
+  flex-direction: column;
   border-right: 1px solid var(--line);
   padding-right: 16px;
 }
-.wc-topics > .wc-row {
-  margin-bottom: 10px;
-  padding-left: 8px;
+.wc-root .wc-topics > h2 {
+  margin: 0 0 14px 10px;
+}
+/* 新增入口放在专题列表下方，与列表行保持同宽。 */
+.wc-root .wc-add-topic {
+  width: 100%;
+  justify-content: center;
+  flex: none;
+  margin: 10px 0 8px;
+  border-style: dashed;
+  color: var(--accent);
+}
+.wc-root .wc-add-topic:enabled:hover {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .wc-topic-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
   gap: 4px;
 }
-.wc-root .wc-topic-list button {
-  border: none;
-  justify-content: space-between;
-  padding: 9px 10px;
+.wc-topic-row {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+  border-radius: 9px;
 }
-.wc-topic-list span {
-  overflow: hidden;
-  text-overflow: ellipsis;
+.wc-topic-row:hover,
+.wc-topic-row:has([aria-expanded='true']) {
+  background: var(--soft);
 }
-.wc-root .wc-topic-list [aria-pressed='true'] {
+.wc-topic-row:has([aria-pressed='true']) {
   color: var(--accent);
   background: var(--tint);
 }
-.wc-topic-title {
+.wc-root .wc-topic-row > button {
+  border: none;
+  background: transparent;
+  outline-offset: -2px;
+}
+.wc-root .wc-topic-select,
+.wc-root .wc-topic-select:enabled:hover {
+  flex: 1;
+  color: inherit;
+  background: transparent;
+  justify-content: space-between;
+  padding: 9px 6px 9px 10px;
+}
+.wc-topic-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wc-topic-select small {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.wc-root .wc-topic-more {
+  flex: none;
+  padding: 5px;
+  min-height: 28px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.wc-root .wc-topic-more:is(:hover, [aria-expanded='true']) {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+}
+/* 菜单在浏览器顶层渲染，使用触发按钮的视口坐标定位。 */
+.wc-topic-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 10;
+  width: min(140px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow:
+    0 6px 24px #0002,
+    0 2px 5px #0001;
+}
+.wc-root .wc-topic-menu button {
+  width: 100%;
+  border: 0;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 7px;
+}
+.wc-root .wc-topic-menu button:last-child {
+  color: var(--danger);
+}
+.wc-root .wc-topic-menu button:last-child:enabled:hover {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.wc-auto-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  font-size: 12px;
+}
+.wc-auto-state::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+.wc-auto-state[data-enabled='true']::before {
+  background: #20a464;
+}
+.wc-root .wc-topic-title {
   margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
@@ -841,6 +967,15 @@
   display: grid;
   gap: 8px;
 }
+/* 长文件名在选择框中截断，窄弹窗的刷新按钮始终和文件名同排。 */
+.wc-destination > .wc-row {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+.wc-destination .wc-grow {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
 .wc-destination-logo {
   display: block;
   flex: none;
@@ -852,6 +987,50 @@
 }
 .wc-destination small {
   font-size: 12px;
+}
+/* 配置步骤和对应输入同列，窄面板中路径与提示可以折行。 */
+.wc-connection {
+  padding: 14px 16px;
+  gap: 10px;
+}
+.wc-connection .wc-check {
+  font-size: 13px;
+}
+.wc-setup-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 10px;
+}
+.wc-setup-step > span {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  font-weight: 600;
+}
+.wc-setup-input {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+.wc-root .wc-portal,
+.wc-root .wc-enabled,
+.wc-checked {
+  color: var(--accent);
+}
+.wc-portal {
+  justify-self: start;
+  text-underline-offset: 3px;
+}
+.wc-checked {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wc-checked svg {
+  flex: none;
 }
 .wc-sync-preview {
   overflow: auto;
@@ -957,6 +1136,11 @@
   background: var(--soft);
   padding: 12px;
   border-radius: 10px;
+}
+/* 为统计、模型和重试提示预留空间，短窗口滚动到底时不会因只剩一行加载文字而回弹。 */
+.wc-estimate[role='status'] {
+  min-height: 7.5em;
+  align-content: center;
 }
 .wc-web-list {
   max-height: 175px;

@@ -23,6 +23,8 @@ function Preview({ t, row, request, start, close, download }) {
   const [page, setPage] = useState(start),
     [zoom, setZoom] = useState(100);
   const [result, setResult] = useState(null);
+  // PDF 返回的是图片数据，翻页要等图片也完成布局再释放上页高度。
+  const [loadedImage, setLoadedImage] = useState(null);
   const file = row.file;
   useEffect(() => {
     let active = true,
@@ -83,7 +85,15 @@ function Preview({ t, row, request, start, close, download }) {
   );
   return h(
     Dialog,
-    { t, title: file.name, symbol: 'document', onClose: close, wide: true, footer },
+    {
+      t,
+      title: file.name,
+      symbol: 'document',
+      onClose: close,
+      wide: true,
+      footer,
+      refreshing: !data || (!!data.image && loadedImage !== data),
+    },
     !data
       ? h('p', { role: 'status' }, t('loading'))
       : data.error
@@ -96,6 +106,7 @@ function Preview({ t, row, request, start, close, download }) {
                   alt: t('pdfPage').replace('{n}', page),
                   style: { width: zoom + '%' },
                   src: 'data:image/png;base64,' + data.image,
+                  onLoad: () => setLoadedImage(data),
                   onError: error,
                 })
               : data.url

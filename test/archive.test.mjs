@@ -139,6 +139,39 @@ test('仅面板能删除单条消息，保留同文的另一次发言、其他�
   }
 });
 
+test('批量删除仅处理选中的聊天记录，并在任一编号失效时整体拒绝', async t => {
+  const { lib, api, call } = setup(t);
+  const firstCategory = lib.create('林然').id;
+  const secondCategory = lib.create('邻里').id;
+  await call(sample, firstCategory);
+  await call(sample, secondCategory);
+  const firstItems = lib.query({ category: firstCategory }).items;
+  const secondItems = lib.query({ category: secondCategory }).items;
+  const ids = [firstItems[0].id, firstItems[2].id, secondItems[1].id];
+  const remove = { action: 'deleteMessages', ids };
+
+  assert.throws(() => api.read(remove));
+  assert.match((await call({ ...remove, ids: ids.map(String) })).error, /请选择/);
+  const result = await call(remove);
+  assert.equal(result.categories.find(category => category.id === firstCategory).count, 1);
+  assert.equal(result.categories.find(category => category.id === secondCategory).count, 2);
+  assert.deepEqual(
+    lib.query({ category: firstCategory }).items.map(item => item.id),
+    [firstItems[1].id],
+  );
+  assert.deepEqual(
+    lib.query({ category: secondCategory }).items.map(item => item.id),
+    [secondItems[0].id, secondItems[2].id],
+  );
+
+  const stale = await call({ action: 'deleteMessages', ids: [firstItems[1].id, ids[0]] });
+  assert.match(stale.error, /已删除或不存在/);
+  assert.deepEqual(
+    lib.query({ category: firstCategory }).items.map(item => item.id),
+    [firstItems[1].id],
+  );
+});
+
 test('旧版无日期片段仍可检索，重复打开不重复迁移、保留原表', t => {
   const { path } = setup(t);
   const old = new DatabaseSync(path);
