@@ -96,6 +96,47 @@ async function setup(t, respond, reader, syncRequest) {
   return { api, path, lib, model, calls, call, scope, start, finish, add, a, b, topic };
 }
 
+test('分组删除与提取互斥，解除对应自动规则并保留已提取信息和原文占位', async t => {
+  const pending = Promise.withResolvers();
+  const { call, lib, start, finish, add, a, b, topic, model } = await setup(t, async ({ messages }) => {
+    await pending.promise;
+    return { records: [posting(messages[0].id)] };
+  });
+  add(a, ['周末骑行']);
+  const before = await call('categoryImpact', { id: a });
+  await start();
+  assert.match((await call('deleteCategory', before)).error, /正在导入或提取/);
+  pending.resolve();
+  assert.equal((await finish()).found, 1);
+
+  const auto = { topic, groups: [a, b], images: false, revision: 1, model: model.name };
+  assert.equal((await call('saveAuto', auto)).id, topic);
+  assert.match((await call('deleteCategory', before)).error, /重新确认/);
+  await call('renameCategory', { id: a, previousName: '甲', name: '骑行群' });
+  const info = (await call('information', { topic })).items[0];
+  assert.equal(info.groupName, '骑行群');
+  const impact = await call('categoryImpact', { id: a });
+  assert.deepEqual(impact.topics, ['活动']);
+  // 模拟最后一步写入失败，消息和授权都不能被部分移除。
+  lib.db.exec("CREATE TRIGGER fail_group BEFORE UPDATE ON categories BEGIN SELECT RAISE(ABORT,'test'); END");
+  assert.ok((await call('deleteCategory', impact)).error);
+  assert.equal(lib.query({ category: a }).items.length, 1);
+  assert.equal((await call('overview')).topics[0].auto.length, 2);
+  lib.db.exec('DROP TRIGGER fail_group');
+  assert.ok((await call('deleteCategory', impact)).removed);
+  const updated = (await call('overview')).topics[0];
+  assert.deepEqual(
+    updated.auto.map(r => r.category),
+    [b],
+  );
+  assert.equal(updated.revision, 3);
+  assert.ok((await call('saveAuto', { ...auto, revision: 3 })).error);
+  const row = (await call('information', { topic })).items[0];
+  assert.deepEqual([row.id, row.groupName, row.deleted, row.sender], [info.id, '骑行群', 1, null]);
+  const source = (await call('sources', { info: info.id })).items[0];
+  assert.deepEqual([source.deleted, source.body, source.groupName], [1, '', '骑行群']);
+});
+
 test('多组隔离、一条消息多项活动、多条原文与发布人、条件检索、持久化和删除边界', async t => {
   const { api, call, scope, start, finish, add, a, b, topic, path, calls } = await setup(t, ({ messages }) => {
     if (!messages) return { fields: rule.fields };

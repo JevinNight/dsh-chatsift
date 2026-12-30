@@ -1,6 +1,7 @@
 /** 共用图标、原生对话框与搜索高亮。 */
 import { h, useEffect, useRef } from './runtime.mjs';
 const icons = {
+  groups: 'M3 6a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z M3 10h18',
   download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   document: 'M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6',
   guide: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM9 9a3 3 0 1 1 5 2.2Q12 12.4 12 14M12 17v.2',

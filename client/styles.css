@@ -167,6 +167,28 @@
 .wc-search > select {
   flex: 1 1 clamp(150px, 22%, 220px);
 }
+/* 管理入口和下拉框始终同一行，窄面板下搜索框整体移到下一行。 */
+.wc-category-filter {
+  flex: 1 1 clamp(260px, 32%, 340px);
+  gap: 6px;
+}
+.wc-category-filter button,
+.wc-category-row button {
+  flex: none;
+}
+.wc-category-row {
+  padding: 10px 0;
+  gap: 4px;
+}
+.wc-category-row + .wc-category-row {
+  border-top: 1px solid var(--line);
+}
+.wc-category-row small {
+  display: block;
+}
+.wc-root .wc-category-row button:last-child {
+  color: var(--danger);
+}
 .wc-search-input {
   flex: 100 1 320px;
   display: grid;

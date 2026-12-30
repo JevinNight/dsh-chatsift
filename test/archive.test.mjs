@@ -59,6 +59,93 @@ test('必须选择有效分组，禁止工具写入；坏包与事务失败均�
   assert.equal(lib.query().items.length, 0);
 });
 
+test('管理分组校验重名和过期编辑，删除核对全量消息并隔离同名重建的分组', async t => {
+  const { api, lib, call, post } = setup(t);
+  const { id } = await call({ action: 'createCategory', name: '家人' });
+  const other = lib.create('邻里').id;
+  await call(sample, id);
+  await call(sample, other);
+  const rename = { action: 'renameCategory', id, previousName: '家人', name: ' 家庭群 ' };
+  const preview = { action: 'categoryImpact', id };
+  const remove = { action: 'deleteCategory', id };
+  for (const input of [rename, preview, remove]) assert.throws(() => api.read(input));
+  for (const name of [' ', '邻里', '跨\n行', '长'.repeat(81)]) assert.ok((await call({ ...rename, name })).error);
+  assert.deepEqual(await call(rename), { id, name: '家庭群' });
+  assert.match((await call(rename)).error, /已变化/);
+  assert.equal(lib.query({ group: '家庭群' }).items.length, 3);
+  assert.equal((await call(sample, id)).duplicate, true);
+
+  const stale = await call(preview);
+  await call(pictureZip, id);
+  assert.match((await call({ ...remove, signature: stale.signature })).error, /重新确认/);
+  const impact = await call(preview);
+  assert.equal(impact.count, 4);
+  const picture = lib.query({ category: id }).items.find(m => m.picture);
+  assert.ok((await post({ action: 'image', id: picture.id })).ok);
+  assert.ok((await call(remove)).error);
+  assert.ok((await call({ ...remove, signature: impact.signature })).removed);
+  assert.equal((await post({ action: 'image', id: picture.id })).status, 400);
+  assert.deepEqual(
+    lib.categories().map(c => c.id),
+    [other],
+  );
+  assert.equal(lib.query().items.length, 3);
+  assert.ok((await call(sample, id)).error);
+  const again = lib.create('家庭群').id;
+  assert.notEqual(again, id);
+  assert.equal((await call(sample, again)).added, 3);
+});
+
+test('升级旧版唯一名称约束后保留来源编号，重启不会从旧片段复建已改名或删除的分组', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'wc-old-groups-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, 'messages.sqlite');
+  const old = new DatabaseSync(path);
+  old.exec(`CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL UNIQUE);
+    INSERT INTO categories VALUES(7,'旧名');
+    CREATE TABLE fragments(id INTEGER PRIMARY KEY,group_name TEXT,body TEXT);
+    INSERT INTO fragments VALUES(1,'旧名','旧片段');
+    CREATE TABLE imports(id INTEGER PRIMARY KEY,category INTEGER NOT NULL REFERENCES categories(id),
+      digest TEXT NOT NULL,imported_at INTEGER NOT NULL,original BLOB NOT NULL,UNIQUE(category,digest));
+    INSERT INTO imports VALUES(1,7,'旧包',0,X'00')`);
+  old.close();
+  let lib = new Library(path);
+  lib.renameCategory({ id: 7, previousName: '旧名', name: '新名' });
+  lib.close();
+  lib = new Library(path);
+  const api = createApi(lib);
+  const call = async action =>
+    (
+      await api.fetch(
+        new Request('http://offline', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(action),
+        }),
+      )
+    ).json();
+  try {
+    assert.deepEqual(
+      lib.categories().map(c => [c.id, c.name, c.count]),
+      [[7, '新名', 1]],
+    );
+    assert.equal(lib.db.prepare('PRAGMA foreign_keys').get().foreign_keys, 1);
+    assert.deepEqual(lib.db.prepare('PRAGMA foreign_key_check').all(), []);
+    const { signature } = await call({ action: 'categoryImpact', id: 7 });
+    assert.ok((await call({ action: 'deleteCategory', id: 7, signature })).removed);
+  } finally {
+    await api.close();
+  }
+  lib = new Library(path);
+  try {
+    assert.deepEqual(lib.categories(), []);
+    assert.equal(lib.create('新名').count, 0);
+    assert.equal(lib.query().items.length, 0);
+  } finally {
+    lib.close();
+  }
+});
+
 test('按分组去重，保留同分钟同文和多行消息，支持分页、检索与重新打开，拒绝原包下载', async t => {
   const { lib, call, post, path } = setup(t);
   const a = lib.create('林然').id,
